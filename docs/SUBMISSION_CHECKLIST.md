@@ -1,38 +1,40 @@
-# Decodify submission checklist
+# Decodify final submission checklist
 
-Status legend: **Done** (verified) · **Partial** · **Missing** · **Unverified**.
-Last audit: 2026-12-08, branch `main`, base commit `0e229a9`.
+Status legend: **Done** (verified, evidence given) / **Partial** / **Pending** (a human action) / **Unverified**.
+Last updated 8 Dec 2026. Repository: <https://github.com/iamomor/Decodify_Starter>, branch `main`.
 
-Baseline evidence: `npm ci` then `npm run check` → `[PASS] All submission checks passed` (identity, secret scan, validate, typecheck, 25 unit tests, build). Build emits one 1.24 MB chunk warning (not an error).
-
-| Req | Requirement | Status | Location | Evidence | Remaining work |
-| --- | --- | --- | --- | --- | --- |
-| R1 | Keep the name "Decodify" | Done | `src/scenes/BootScene.ts` (TitleScene), `index.html`, `README.md` line 1, `package.json` name | `npm run check` identity step passes. README heading is `# Decodify: ...`; package name is `decodify-starter` | Re-run check after every edit. Replace the title subtitle "a platformer starter kit" and footer "Workshop build 0.1" |
-| R2 | Playable end to end, no crashes | Partial | `GameScene`, `src/levels/worlds.ts` | `npm run test:e2e`: 18 pass (smoke + `tests/e2e/regression.spec.ts`: wall/spring/platform/relay lifecycle, 1-1 to 1-4 progression by goal teleport, game over, retry). Key-event bot cleared 1-3 and 1-4 | Human playthrough of 1-1 to 1-4 (pacing unverified) |
-| R3 | At least 2 new levels | Done | `src/levels/world1/1-3.json` (Signal Garden), `1-4.json` (Broken Relay); registered in `src/levels/worlds.ts` | `npm run validate`: 4 levels, 0 warnings; `tests/unit/levels.test.ts`; U unlock and clear-to-unlock checked in browser | Playtest feel by hand |
-| R4 | At least 1 original mechanic | Done | Signal Pulse: `src/systems/SignalNetwork.ts`, `SignalSystem.ts`, `src/entities/SignalRelay.ts`, `SignalBridge.ts`; registered in `src/content/index.ts` | 14 unit tests in `tests/unit/signalNetwork.test.ts`; browser-verified | none |
-| R5 | Polish: feel, sound, visuals, HUD, dialogue, progression | Partial (sound, HUD, identity, effects done; see below) | Player feel exists (`src/entities/Player.ts`: accel, variable jump, coyote, buffer). Particles and camera shake in `GameScene` | `npm run check` 50 unit tests; `tests/e2e/polish.spec.ts` (no-AudioContext run, M/V, reduced fx, HUD bounds, 5 restarts + pause + menu trips with no leaked handlers). Sound itself was not heard by a human. No checkpoints | Done: synthesized audio (`Audio.ts`), M mute and V reduced effects (`Settings.ts`), relay range ring and countdowns, HUD controls strip, signal-restoration identity. Left: music, checkpoints, README rewrite (R6) |
-| R6 | README: levels, mechanics, controls, credits, offline AI | Missing | `README.md` is still the starter README | Starter text only | Rewrite after features land. Credit Phaser and any asset or AI service |
-| R7 | Clean repo, check passes, 2–5 min video | Partial | `npm run check` passes; `.gitignore` covers `.env*` (except `.env.example`) and `node_modules` | Check output above; `git check-ignore` confirms `.env.local` ignored. Working tree clean | Record the video (40% gameplay, 30% architecture, 20% AI + offline proof, 10% close). Prepare slides |
-| AI | Runtime AI bonus with offline fallback | Done (live verified on hosted build) | Signal Guide: `src/guide/*`, `src/systems/GuideSystem.ts`, `src/ai/hintClient.ts`, `server/hintHandler.ts`, `api/hint.ts`; hosted at https://decodify-starter-flax.vercel.app/ | Hosted: 1-3 and 1-4 `H` gave `Guide:` at once, then real `/api/hint` 200 `cross-now` (1-3) and `stair-pulse` (1-4) shown as `AI Guide:`; blocked endpoint kept `Guide:` and the level stayed playable. Earlier fixes needed: reasoning disabled in the request (the routed model otherwise returned empty replies). Unit + mocked e2e tests cover selection, invalid output, stale replies | Prompt 6: full Playwright run on the final revision. Free model occasionally times out (falls back). Rotate any key pasted in chat |
-
-## Persistent constraints
-
-| # | Constraint | Status | Evidence |
+| Req | Requirement | Status | Evidence |
 | --- | --- | --- | --- |
-| 1 | Keep Decodify on title, tab, README, package | Done | check identity step |
-| 2 | `U` on Level Select unlocks every registered level | Unverified | Code in `LevelSelectScene.ts` calls `save.unlockAll`; confirm it covers new levels after adding them |
-| 3 | Playable from Level 1 to the final added level | Unverified | Needs playthrough |
-| 4 | No hardcoded credentials; no committed `.env.local` or `node_modules` | Done (so far) | Secret scan passes (scans `src/` only); gitignore verified |
-| 5 | AI never blocks offline gameplay | Unverified | Client returns `null`; no caller yet |
-| 6 | Attribution for external assets and libraries | Missing | README credits section not written yet |
-| 7 | No unchanged Bouncer/Gem tutorial examples | Done (so far) | No such entities exist in `src/entities/` |
-| 8 | Validators, tests, checks not weakened | Done | No edits made to them |
-| 9 | Existing architecture preserved | Done | No source edits made in this audit |
+| R1 | Keep the name "Decodify" | Done | `npm run check` identity step; title screen, tab title, README heading, `package.json`; hosted build title checked |
+| R2 | Playable from level 1 to the final level, no crashes | **Partial** | Playwright progression test 1-1 to 1-4 by goal teleport; earlier key-bot runs finished 1-3 and 1-4 (not re-run on the final revision); nobody has played 1-1 and 1-2 through. Human playthrough pending |
+| R3 | At least 2 new levels | Done | 1-3 Signal Garden, 1-4 Broken Relay; `npm run validate`: 4 levels, 0 warnings |
+| R4 | At least 1 original mechanic | Done | Signal Pulse; 14 unit tests plus browser tests for pause, restart, death, re-entry |
+| R5 | Polish: sound, HUD, dialogue, feedback | Done, with one gap | Synthesized sound, `M` and `V`, HUD strip, relay range and countdowns, identity text. The sound effects have not been listened to by a person |
+| R6 | README: levels, mechanics, controls, credits, AI, offline fallback | Done | `README.md` |
+| R7 | Clean repository | Done | 100 tracked files; no `.env*` except `.env.example`, no `node_modules`, `dist`, `test-results` or `.claude` tracked; no key patterns in files or history |
+| R7 | `npm run check` passes | Done | Final run: identity pass, secret scan pass, 4 levels valid, 76 of 76 unit tests, build OK (1.24 MB chunk warning only) |
+| R7 | 2 to 5 minute video | **Pending (human)** | Script ready in `docs/SUBMISSION_PACK.md`. Not recorded, not uploaded |
+| R7 | Brief slides | **Pending (human)** | Exact four-slide content in `docs/SUBMISSION_PACK.md`. No slide file generated |
+| AI | Runtime AI with offline fallback | Done | Signal Guide; live `/api/hint` 200 on the hosted build and `AI Guide:` shown; blocked endpoint keeps `Guide:` and the player moves. Free model can be slow or error |
+| Live | Hosted deployment (optional) | Done, caveat | <https://decodify-starter-flax.vercel.app/>; GitHub shows a successful Vercel deployment for the checked commit; which deployment the production domain serves was not confirmed in the dashboard |
 
-## Known gaps to keep in mind
+## Constraints
 
-- Starter wording still on screen: title subtitle, footer, and the level 1-2 NPC line "Welcome to the workshop!".
-- Lives and score carry across levels; HUD assumes 3 lives.
-- `npm run check` skips e2e tests and scans only `src/` for key patterns.
-- Rulebook PDF and the submission screenshot are untracked in the main checkout (`D:\Decodify_Starter\docs`) and absent from this worktree.
+| Constraint | Status |
+| --- | --- |
+| `U` on Level Select unlocks every registered level | Done: checked on the hosted build (1-1 to 1-4 unlocked from a fresh profile) |
+| No credentials in code, no `.env.local` committed | Done: scans of tracked files, all history and the hosted bundle found nothing |
+| AI never blocks offline play | Done: authored hint first; tested with endpoint missing, blocked, invalid and stale |
+| Attribution for libraries and services | Done: README credits |
+| Tutorial `Bouncer` / `Gem` not used unchanged | Done: not present |
+| Validators and tests not weakened | Done |
+
+## Remaining human actions
+
+1. Hand-play 1-1 to 1-4 in order; note anything unfair or too tight (pacing is unverified).
+2. Listen to the sound effects; check volume and `M`.
+3. Confirm in the Vercel dashboard that Production serves the latest `main` commit.
+4. Rotate the OpenRouter key that was pasted into a chat, then update `OPENROUTER_API_KEY` in Vercel.
+5. Record the 2 to 5 minute video (script in `docs/SUBMISSION_PACK.md`) and upload it where the submission form asks.
+6. Build the four slides from `docs/SUBMISSION_PACK.md`.
+7. Check the submission form: which URL it wants (repository, branch, hosted URL), and submit.
