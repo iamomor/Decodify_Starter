@@ -47,7 +47,9 @@ When live AI is configured, pressing `H` also sends the level, section, relay/br
 
 **Run it with live AI locally:** copy `.env.example` to `.env.local` and set `OPENROUTER_API_KEY` (server-side name, never `VITE_*`); `npm run dev` serves `/api/hint` with the same handler as production. Setup for the hosted demo and the safety limits are in [docs/AI.md](docs/AI.md#signal-guide-live-hints).
 
-Hosted demo: _not yet deployed_ (add the Vercel URL here once it is live).
+Hosted demo: <https://decodify-starter-flax.vercel.app/>
+
+**Live AI verified on the hosted build (8 Dec 2026):** in 1-3 and 1-4, `H` showed the authored `Guide:` hint immediately, and a real `POST /api/hint` returned HTTP 200 with a strategy id (`cross-now` in 1-3, `stair-pulse` in 1-4) shown as `AI Guide:`. With `/api/hint` blocked the `Guide:` hint stayed and the level played normally. The free OpenRouter model is sometimes slow or errors (one hosted run returned `provider-error`); the authored hint stays in that case.
 
 AI hints use [OpenRouter](https://openrouter.ai) (`openrouter/free` by default, free models only). Phaser 3 is the game engine; all art and sound are generated in code.
 
