@@ -162,5 +162,11 @@ export function parseStrategyId(text: unknown, section: GuideSection): string | 
   if (typeof text !== 'string') return null;
   const quoted = /"strategy"\s*:\s*"([^"]{1,40})"/.exec(text);
   const candidate = quoted ? quoted[1] : text.trim().replace(/^["'`]+|["'`.]+$/g, '');
-  return strategyById(section, candidate)?.id ?? null;
+  const exact = strategyById(section, candidate)?.id;
+  if (exact || quoted) return exact ?? null;
+
+  // Chatty models wrap the answer in prose. Accept it only when exactly one
+  // of this section's ids appears as a whole token, so a guess cannot slip in.
+  const found = section.strategies.filter((s) => new RegExp(`(?<![\\w-])${s.id}(?![\\w-])`).test(text));
+  return found.length === 1 ? found[0].id : null;
 }

@@ -34,7 +34,8 @@ export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 export const DEFAULT_MODEL = 'openrouter/free';
 export const LIMITS = {
   bodyBytes: 2048,
-  maxTokens: 40,
+  /** Room for a short reasoning preamble before the one-line answer. */
+  maxTokens: 200,
   providerTimeoutMs: 5000,
   /** Minimum time between requests from one client address. */
   minGapMs: 3000,
@@ -156,7 +157,11 @@ export async function handleHint(request: Request, deps: HintDeps): Promise<Resp
 
     const data = (await response.json()) as { choices?: Array<{ message?: { content?: unknown } }> };
     const strategy = parseStrategyId(data.choices?.[0]?.message?.content, section);
-    if (!strategy) return reply(200, { ok: false, reason: 'invalid-output' });
+    if (!strategy) {
+      // Short, secret-free snippet for the deployment logs.
+      console.warn('hint invalid-output', JSON.stringify(data.choices?.[0]?.message?.content ?? null)?.slice(0, 200));
+      return reply(200, { ok: false, reason: 'invalid-output' });
+    }
 
     cache.set(cacheKey, { strategy, at: now });
     if (cache.size > LIMITS.cacheSize) cache.delete(cache.keys().next().value as string);

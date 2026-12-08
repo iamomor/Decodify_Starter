@@ -131,6 +131,12 @@ describe('model output parsing', () => {
     expect(parseStrategyId('trench-fall', section)).toBe('trench-fall');
   });
 
+  it('accepts prose only when exactly one section id appears as a whole token', () => {
+    expect(parseStrategyId('I suggest cross-now, since the relay is close.', section)).toBe('cross-now');
+    expect(parseStrategyId('Either press-e or cross-now would work.', section)).toBeNull();
+    expect(parseStrategyId('Try xpress-e-ish things.', section)).toBeNull();
+  });
+
   it('rejects invented ids, ids from another section, prose and non-strings', () => {
     expect(parseStrategyId('{"strategy":"double-jump-twice"}', section)).toBeNull();
     expect(parseStrategyId('{"strategy":"cross-pulse"}', section)).toBeNull();
