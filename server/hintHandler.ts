@@ -34,8 +34,7 @@ export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 export const DEFAULT_MODEL = 'openrouter/free';
 export const LIMITS = {
   bodyBytes: 2048,
-  /** Room for a short reasoning preamble before the one-line answer. */
-  maxTokens: 500,
+  maxTokens: 200,
   providerTimeoutMs: 8500,
   /** Minimum time between requests from one client address. */
   minGapMs: 3000,
@@ -161,9 +160,7 @@ export async function handleHint(request: Request, deps: HintDeps): Promise<Resp
     if (!strategy) {
       // Short, secret-free snippet for the deployment logs.
       console.warn('hint invalid-output', JSON.stringify(data.choices?.[0]?.message?.content ?? null)?.slice(0, 200));
-      // TEMP-DIAG: remove after diagnosis.
-      const m = data.choices?.[0] as any;
-      return new Response(JSON.stringify({ ok: false, reason: 'invalid-output', diag: { model: (data as any).model, fin: m?.finish_reason, content: String(m?.message?.content ?? null).slice(0, 160), rlen: String(m?.message?.reasoning ?? '').length } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return reply(200, { ok: false, reason: 'invalid-output' });
     }
 
     cache.set(cacheKey, { strategy, at: now });

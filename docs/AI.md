@@ -55,7 +55,7 @@ Redeploy after adding variables. `vercel.json` sets the function's max duration 
 ### Safety limits
 
 - Only `server/hintHandler.ts` reads the key. Only models named `openrouter/free` or ending in `:free` are called; anything else is refused (`paid-model-blocked`) so a typo cannot start billing.
-- Request body is capped at 2 KB; level, section, channel names and numbers are validated and clamped; unknown fields are dropped. `max_tokens` is 500 (free routed models may reason before answering, and a smaller budget returned empty replies in the live test), reasoning effort is requested low, and the provider call times out after 8.5 s.
+- Request body is capped at 2 KB; level, section, channel names and numbers are validated and clamped; unknown fields are dropped. `max_tokens` is 200 and reasoning is disabled in the request (in the live test the routed free model otherwise spent its whole budget reasoning and returned an empty reply).5 s.
 - Same-origin check: a browser request whose `Origin` host differs from the site is refused. This is not authentication.
 - Identical situations are answered from a 20 s cache (no second provider call). The client also reuses a hint for the same state and waits 15 s between requests.
 - Per client address: at least 3 s apart and 8 per minute. **This counter lives in one serverless instance's memory, so it smooths bursts but is not a global quota.** For a real limit add a Vercel Firewall rate-limit rule on `/api/hint` (Project, Firewall, Add Rule, path equals `/api/hint`, rate limit around 10 requests per minute per IP) or an external store such as Upstash.
