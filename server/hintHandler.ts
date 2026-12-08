@@ -150,7 +150,7 @@ export async function handleHint(request: Request, deps: HintDeps): Promise<Resp
         messages: buildMessages(section, parsed),
         max_tokens: LIMITS.maxTokens,
         temperature: 0.2,
-        reasoning: { effort: 'low' },
+        reasoning: { enabled: false },
       }),
       signal: controller.signal,
     });
@@ -161,7 +161,9 @@ export async function handleHint(request: Request, deps: HintDeps): Promise<Resp
     if (!strategy) {
       // Short, secret-free snippet for the deployment logs.
       console.warn('hint invalid-output', JSON.stringify(data.choices?.[0]?.message?.content ?? null)?.slice(0, 200));
-      return reply(200, { ok: false, reason: 'invalid-output' });
+      // TEMP-DIAG: remove after diagnosis.
+      const m = data.choices?.[0] as any;
+      return new Response(JSON.stringify({ ok: false, reason: 'invalid-output', diag: { model: (data as any).model, fin: m?.finish_reason, content: String(m?.message?.content ?? null).slice(0, 160), rlen: String(m?.message?.reasoning ?? '').length } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
 
     cache.set(cacheKey, { strategy, at: now });
