@@ -1,7 +1,7 @@
 import type { HintRequest } from '../guide/guide';
 
 /** Short on purpose: the authored hint is already on screen while this runs. */
-export const HINT_TIMEOUT_MS = 7000;
+export const HINT_TIMEOUT_MS = 9500;
 
 export type HintFetch = (request: HintRequest) => Promise<string | null>;
 

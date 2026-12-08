@@ -35,8 +35,8 @@ export const DEFAULT_MODEL = 'openrouter/free';
 export const LIMITS = {
   bodyBytes: 2048,
   /** Room for a short reasoning preamble before the one-line answer. */
-  maxTokens: 200,
-  providerTimeoutMs: 5000,
+  maxTokens: 500,
+  providerTimeoutMs: 8500,
   /** Minimum time between requests from one client address. */
   minGapMs: 3000,
   /** Requests per client address per minute. */
@@ -150,6 +150,7 @@ export async function handleHint(request: Request, deps: HintDeps): Promise<Resp
         messages: buildMessages(section, parsed),
         max_tokens: LIMITS.maxTokens,
         temperature: 0.2,
+        reasoning: { effort: 'low' },
       }),
       signal: controller.signal,
     });
@@ -161,7 +162,7 @@ export async function handleHint(request: Request, deps: HintDeps): Promise<Resp
       // Short, secret-free snippet for the deployment logs.
       console.warn('hint invalid-output', JSON.stringify(data.choices?.[0]?.message?.content ?? null)?.slice(0, 200));
       // TEMP-DIAG: remove after diagnosis.
-      return new Response(JSON.stringify({ ok: false, reason: 'invalid-output', diag: JSON.stringify(data).slice(0, 300) }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ ok: false, reason: 'invalid-output', diag: JSON.stringify(data.choices?.[0]).slice(0, 700) }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
 
     cache.set(cacheKey, { strategy, at: now });
