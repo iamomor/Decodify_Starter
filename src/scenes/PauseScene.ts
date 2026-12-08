@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { Button } from '@/ui/Button';
+import { bus } from '@/core/EventBus';
 import { input } from '@/systems/InputManager';
+import { settings } from '@/systems/Settings';
 
 /** Pause overlay. Runs above the frozen game scene. */
 export class PauseScene extends Phaser.Scene {
@@ -48,6 +50,17 @@ export class PauseScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
+
+    const prefs = this.add
+      .text(GAME.WIDTH / 2, 452, settings.describe(), {
+        fontFamily: GAME.MONO,
+        fontSize: '13px',
+        color: '#7ef2d0',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.overlay);
+    const off = bus.on('settings:changed', () => prefs.setText(settings.describe()));
+    this.events.once('shutdown', off);
 
     this.input.keyboard?.on('keydown-ESC', () => this.resume());
     this.input.keyboard?.on('keydown-P', () => this.resume());

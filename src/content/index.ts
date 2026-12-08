@@ -3,6 +3,8 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { SignalBridge } from '@/entities/SignalBridge';
+import { SignalRelay } from '@/entities/SignalRelay';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -46,6 +48,33 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+/**
+ * Signal Pulse (our original mechanic). Relays and bridges are linked only by
+ * `channel`. Optional: `duration`/`warnMs` (ms) and `range` (px) on relays,
+ * `w` (tiles) on bridges.
+ *
+ *   { "type": "signal.relay",  "x": 9,  "y": 10, "channel": "A", "duration": 7000, "range": 96 }
+ *   { "type": "signal.bridge", "x": 12, "y": 11, "channel": "A", "w": 8 }
+ */
+const optionalNumber = (value: unknown): number | undefined =>
+  typeof value === 'number' ? value : undefined;
+
+registerEntity('signal.relay', (scene, spec) => {
+  return new SignalRelay(scene, spec.x, spec.y, {
+    channel: String(spec.channel ?? ''),
+    duration: optionalNumber(spec.duration),
+    range: optionalNumber(spec.range),
+    warnMs: optionalNumber(spec.warnMs),
+  });
+});
+
+registerEntity('signal.bridge', (scene, spec) => {
+  return new SignalBridge(scene, spec.x, spec.y, {
+    channel: String(spec.channel ?? ''),
+    widthTiles: optionalNumber(spec.w),
+  });
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).

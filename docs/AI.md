@@ -1,3 +1,76 @@
+# Signal Guide: live hints (this project's AI feature)
+
+Press **H** in levels 1-3 and 1-4. An authored **Guide** hint shows immediately. With live AI configured, an OpenRouter model then *selects* the most helpful authored strategy for the current state and the game shows it as **AI Guide**.
+
+## How it works
+
+| Piece | File | Role |
+| --- | --- | --- |
+| Authored sections and strategies | `src/guide/sections.ts` | Tile ranges per puzzle, 3 to 5 strategies each (id, cue, text) |
+| Pure rules | `src/guide/guide.ts` | Section lookup, offline picker, request validation, provider prompt, reply parsing |
+| Game runtime | `src/systems/GuideSystem.ts` | H key, death counts, request cooldown, stale-response guard |
+| Browser client | `src/ai/hintClient.ts` | `POST /api/hint`, 7 s timeout, `null` on any failure |
+| Server handler | `server/hintHandler.ts` | Validation, throttle, dedupe, OpenRouter call, id check |
+| Vercel function | `api/hint.ts` | Thin wrapper over the handler |
+
+The browser sends only: level id, section id, deaths in the section, near-a-relay flag, up to 8 channel states, and up to 3 strategy ids already shown. The server rebuilds the prompt itself from authored data (client text is never forwarded), asks for `{"strategy":"<id>"}`, and returns the id only. The client validates the id against the section again and displays the authored text. A model cannot invent a jump or a control.
+
+Failure behaviour: no key (503), no endpoint (404), timeout, 429, provider error or an id that is not in the section all leave the authored hint on screen. Gameplay and timers never wait for the request. A reply is dropped if the player died, restarted, changed section, started a new request or left the level in the meantime.
+
+## Run without secrets
+
+```bash
+npm install
+npm run dev      # or: npm run build && npm run preview
+```
+
+H shows authored hints. `/api/hint` answers 503 locally (dev server) or 404 (static preview), and the game falls back.
+
+## Run with live AI locally
+
+Copy `.env.example` to `.env.local` and fill in `OPENROUTER_API_KEY`. `OPENROUTER_MODEL` defaults to `openrouter/free`. These are **server-side** names: never prefix them with `VITE_`, which would publish them in the browser bundle. `npm run dev` serves `/api/hint` with the same handler as production.
+
+## Deploy on Vercel
+
+Import the Git repository as a new project, then:
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | Vite |
+| Root directory | repository root |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Install command | `npm install` |
+| Node.js version | 22.x |
+
+Environment variables (Project Settings, Environment Variables, enter them yourself; all environments you deploy):
+
+| Name | Value |
+| --- | --- |
+| `OPENROUTER_API_KEY` | your OpenRouter key (mark it Sensitive) |
+| `OPENROUTER_MODEL` | `openrouter/free` (optional; must be `openrouter/free` or end in `:free`) |
+
+Redeploy after adding variables. `vercel.json` sets the function's max duration to 10 s.
+
+### Safety limits
+
+- Only `server/hintHandler.ts` reads the key. Only models named `openrouter/free` or ending in `:free` are called; anything else is refused (`paid-model-blocked`) so a typo cannot start billing.
+- Request body is capped at 2 KB; level, section, channel names and numbers are validated and clamped; unknown fields are dropped. `max_tokens` is 40; the provider call times out after 5 s.
+- Same-origin check: a browser request whose `Origin` host differs from the site is refused. This is not authentication.
+- Identical situations are answered from a 20 s cache (no second provider call). The client also reuses a hint for the same state and waits 15 s between requests.
+- Per client address: at least 3 s apart and 8 per minute. **This counter lives in one serverless instance's memory, so it smooths bursts but is not a global quota.** For a real limit add a Vercel Firewall rate-limit rule on `/api/hint` (Project, Firewall, Add Rule, path equals `/api/hint`, rate limit around 10 requests per minute per IP) or an external store such as Upstash.
+- Free OpenRouter models have their own provider rate limits and can be slow or unavailable; that only means authored hints.
+
+## Verify
+
+1. `npm run check` and `npm run test:e2e` (provider mocked with `page.route`; unit tests mock `fetch`).
+2. Hosted live check (needs your key in Vercel): open the deployed URL, enter 1-3, press H. You should see `Guide:` immediately and, within a few seconds, `AI Guide:`. In DevTools Network, `/api/hint` returns `{"ok":true,"strategy":"..."}`.
+3. Fallback: in DevTools Network, block request URL `*/api/hint`, reload, press H: the `Guide:` hint stays and the game plays on.
+
+Attribution: hints are generated through [OpenRouter](https://openrouter.ai). The app sends `X-Title: Decodify` and an `HTTP-Referer` of its own origin.
+
+---
+
 # Optional AI track (up to +15% bonus): dynamic content
 
 > **How scoring works:** The base game accounts for 100% of the core rubric (`30% Gameplay, 25% Technical, 25% Creativity, 20% Craft`). Shipping a working runtime AI feature (generated levels, NPCs, or dialogue) earns **up to +15% bonus**, provided the game still plays normally when the model is slow, wrong, or offline.

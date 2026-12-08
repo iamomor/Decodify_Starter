@@ -39,10 +39,10 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     scene.groups.npcs.add(this);
 
     this.label = scene.add
-      .text(x, y + 19, this.npcName, {
+      .text(x, y + 19, `◈ ${this.npcName}`, {
         fontFamily: GAME.FONT,
         fontSize: '11px',
-        color: '#dbe7ff',
+        color: '#7ef2d0',
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.npcs);

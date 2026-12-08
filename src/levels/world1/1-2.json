@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Springs launch you higher. Ride the moving platform over the gap.",
+  "hint": "Springs launch you higher. Ride the moving platform over the gap. Relays are next: press E.",
   "map": [
     "........................................................................",
     "........................................................................",
@@ -40,8 +40,8 @@
       "y": 14,
       "name": "Keeper",
       "lines": [
-        "Welcome to the workshop!",
-        "Open src/content/index.ts to add your own rules.",
+        "The Relay Grid is down all across the meadow.",
+        "Ahead you will find signal relays. Stand close and press E.",
         "The spring over there is very proud of itself."
       ]
     },

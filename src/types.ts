@@ -75,8 +75,9 @@ export interface GameEvents {
   };
   'level:complete': { levelId: string; coins: number; score: number; lives: number };
   'game:over': { levelId: string; coins: number; score: number };
-  toast: { text: string };
+  toast: { text: string; /** How long to stay visible, ms. Default 4200. */ ms?: number };
   'tuning:changed': { key: string; value: number };
+  'settings:changed': { muted: boolean; reducedFx: boolean };
 }
 
 /** Result handed to the ResultScene. */

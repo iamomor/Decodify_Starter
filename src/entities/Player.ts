@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { audio } from '@/systems/Audio';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
+import type { GameScene } from '@/scenes/GameScene';
 
 export const PLAYER_ANIM = {
   idle: 'player-idle',
@@ -80,7 +82,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const target = dir * TUNING.maxRun;
     const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
-    this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    // Arcade resolves a body that sinks into a wall on the wrong axis: the seams
+    // between stacked tile bodies read as ceilings, zeroing vy mid-jump. So stop
+    // exactly at the wall instead of sinking in.
+    this.body.setVelocityX(this.clampToWalls(approach(this.body.velocity.x, target, accel * dt)));
 
     if (dir !== 0) {
       this.facing = dir;
@@ -93,6 +98,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.buffer > 0) {
       if (this.coyote > 0) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
+        audio.play('jump');
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
@@ -122,6 +128,31 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
   }
 
+  /**
+   * Limit horizontal speed so this frame's movement ends flush against the
+   * nearest solid tile face instead of overlapping it.
+   */
+  private clampToWalls(vx: number): number {
+    const level = (this.scene as GameScene).level;
+    if (!level || vx === 0) return vx;
+
+    const dir = Math.sign(vx);
+    const fps = this.scene.physics.world.fps;
+    const travel = Math.abs(vx) / fps;
+    const edge = dir > 0 ? this.body.right : this.body.left;
+    const size = level.tileSize;
+    const ys = [this.body.top + 2, this.body.center.y, this.body.bottom - 2];
+
+    for (let d = 0; d <= travel + 1; d += 2) {
+      const x = edge + dir * (d + 0.5);
+      if (!ys.some((y) => level.isSolidAt(x, y))) continue;
+      const face = dir > 0 ? Math.floor(x / size) * size : (Math.floor(x / size) + 1) * size;
+      const gap = Math.max(0, dir > 0 ? face - edge : edge - face);
+      return dir * Math.min(Math.abs(vx), gap * fps);
+    }
+    return vx;
+  }
+
   /** A stomp bounce. Refills the jump so chaining feels good. */
   bounce(strength = TUNING.stompBounce): void {
     this.body.setVelocityY(-strength);
@@ -141,7 +172,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
-    this.jumpCutDone = false;
+    // A spring always launches at full power. With the jump cut armed, a player
+    // not holding jump got only ~40% of the launch, so a deep pit with a spring
+    // at the bottom could trap them.
+    this.jumpCutDone = true;
   }
 
   /**

@@ -136,6 +136,28 @@ export function validateLevel(raw: unknown, source = '<level>'): ValidationResul
       if (object.type === 'goal') goals.push(object as SpawnSpec);
     });
 
+    // Signal Pulse: relays and bridges link only through `channel`.
+    const channelsByType = { 'signal.relay': new Set<string>(), 'signal.bridge': new Set<string>() };
+    objects.forEach((object, index) => {
+      if (!isRecord(object) || !(object.type in channelsByType)) return;
+      const type = object.type as keyof typeof channelsByType;
+      if (typeof object.channel !== 'string' || object.channel.trim() === '') {
+        fail(`objects[${index}] (${type}) needs a non-empty string \`channel\``);
+      } else {
+        channelsByType[type].add(object.channel);
+      }
+    });
+    for (const channel of channelsByType['signal.relay']) {
+      if (!channelsByType['signal.bridge'].has(channel)) {
+        warn(`relay channel "${channel}" has no bridge, so it does nothing`);
+      }
+    }
+    for (const channel of channelsByType['signal.bridge']) {
+      if (!channelsByType['signal.relay'].has(channel)) {
+        warn(`bridge channel "${channel}" has no relay, so it can never open`);
+      }
+    }
+
     if (goals.length === 0) {
       fail('level has no `goal` object — it can never be completed');
     } else if (goals.length > 1) {

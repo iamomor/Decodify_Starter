@@ -25,13 +25,31 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
+| Pulse a signal relay (Signal Pulse) | `E`, standing inside a relay's glowing circle |
+| Signal Guide hint (relay levels 1-3 and 1-4) | `H` |
 | Pause | `Esc` or `P` |
+| Mute / unmute sound effects | `M` (saved) |
+| Reduced effects (no particles, shake or flash) | `V` (saved; starts on if your OS asks for reduced motion) |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Sound effects are synthesized in the browser (`src/systems/Audio.ts`, no audio files). Audio starts only after your first key press or click, and the game plays normally if audio is unavailable.
+
+## Signal Guide (AI feature)
+
+In the relay levels (1-3, 1-4), press `H` for a hint. The **Guide** hint is authored and appears immediately, picked from the section you are in and your current relay/bridge state. After repeated deaths in a section the game offers "Press H for a hint"; it never sends anything until you press `H`.
+
+When live AI is configured, pressing `H` also sends the level, section, relay/bridge state and recent section deaths to our own `POST /api/hint`. A server function asks a free OpenRouter model to choose the most helpful strategy **from a short authored list for that section**. The game checks the returned id against that section and shows the matching authored text as **AI Guide**. The model never writes the hint text and cannot invent a jump or control. If there is no key, no endpoint, a timeout, a provider error or an invalid reply, you keep the authored Guide hint. Gameplay and timers continue during the request, and a reply that arrives after a death, restart, section change or leaving the level is discarded.
+
+**Run it with no secrets:** `npm install && npm run dev` (or `npm run build && npm run preview`). Nothing else is needed; `H` then shows authored hints only.
+
+**Run it with live AI locally:** copy `.env.example` to `.env.local` and set `OPENROUTER_API_KEY` (server-side name, never `VITE_*`); `npm run dev` serves `/api/hint` with the same handler as production. Setup for the hosted demo and the safety limits are in [docs/AI.md](docs/AI.md#signal-guide-live-hints).
+
+Hosted demo: _not yet deployed_ (add the Vercel URL here once it is live).
+
+AI hints use [OpenRouter](https://openrouter.ai) (`openrouter/free` by default, free models only). Phaser 3 is the game engine; all art and sound are generated in code.
 
 ## Hackathon rules and judging
 

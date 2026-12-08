@@ -23,6 +23,8 @@
     "src",
     "tests",
     "scripts",
+    "api",
+    "server",
     "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts"

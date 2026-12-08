@@ -28,7 +28,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
+      .text(GAME.WIDTH / 2, 118, complete ? 'SIGNAL RESTORED' : 'SIGNAL LOST', {
         fontFamily: GAME.FONT,
         fontSize: '54px',
         fontStyle: 'bold',

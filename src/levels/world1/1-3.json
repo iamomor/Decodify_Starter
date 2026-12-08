@@ -1,0 +1,245 @@
+{
+  "id": "1-3",
+  "world": 1,
+  "name": "Signal Garden",
+  "theme": "meadow",
+  "playerStart": {
+    "x": 2,
+    "y": 10
+  },
+  "legend": {
+    "#": "solid",
+    "=": "oneway",
+    "^": "spike",
+    "S": "spring"
+  },
+  "hint": "Stand near a relay and press E to power the bridge with the matching symbol.",
+  "map": [
+    "#..............................................................................#",
+    "#..............................................................................#",
+    "#..............................................................................#",
+    "#..............................................................................#",
+    "#..............................................................................#",
+    "#..............................................................................#",
+    "#..............................................................................#",
+    "#............................===............................##.................#",
+    "#...........................................................##.................#",
+    "#.................########..............########..........####......############",
+    "#.................########..............########..........####......############",
+    "############......###############.......############......####......############",
+    "############......###############.......############......####......############",
+    "################################################################################",
+    "################################################################################"
+  ],
+  "objects": [
+    {
+      "type": "npc.keeper",
+      "x": 5,
+      "y": 10,
+      "name": "Fern",
+      "lines": [
+        "The signal network went dark overnight.",
+        "Relays hold a charge. Stand close and press E.",
+        "Match the symbol on the relay to the bridge it feeds."
+      ]
+    },
+    {
+      "type": "signal.relay",
+      "x": 9,
+      "y": 10,
+      "channel": "A",
+      "duration": 12000
+    },
+    {
+      "type": "signal.bridge",
+      "x": 12,
+      "y": 11,
+      "channel": "A",
+      "w": 6
+    },
+    {
+      "type": "coin",
+      "x": 14,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 15,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 16,
+      "y": 9
+    },
+    {
+      "type": "signal.relay",
+      "x": 21,
+      "y": 8,
+      "channel": "C",
+      "duration": 6000
+    },
+    {
+      "type": "signal.bridge",
+      "x": 23,
+      "y": 7,
+      "channel": "C",
+      "w": 6
+    },
+    {
+      "type": "coin",
+      "x": 24,
+      "y": 5
+    },
+    {
+      "type": "coin",
+      "x": 26,
+      "y": 5
+    },
+    {
+      "type": "coin",
+      "x": 28,
+      "y": 5
+    },
+    {
+      "type": "coin",
+      "x": 29,
+      "y": 5
+    },
+    {
+      "type": "coin",
+      "x": 30,
+      "y": 5
+    },
+    {
+      "type": "coin",
+      "x": 31,
+      "y": 5
+    },
+    {
+      "type": "coin",
+      "x": 30,
+      "y": 4
+    },
+    {
+      "type": "npc.keeper",
+      "x": 27,
+      "y": 10,
+      "name": "Volt",
+      "lines": [
+        "Nicely done. A relay powers its bridge for a few seconds.",
+        "When the label turns red the bridge is about to close.",
+        "Standing on it at zero? It waits until you step off.",
+        "There is a stash on the high walkway. Entirely optional."
+      ]
+    },
+    {
+      "type": "signal.relay",
+      "x": 30,
+      "y": 10,
+      "channel": "B",
+      "duration": 7000,
+      "warnMs": 1200
+    },
+    {
+      "type": "signal.bridge",
+      "x": 33,
+      "y": 11,
+      "channel": "B",
+      "w": 7
+    },
+    {
+      "type": "coin",
+      "x": 35,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 37,
+      "y": 9
+    },
+    {
+      "type": "npc.keeper",
+      "x": 50,
+      "y": 10,
+      "name": "Ohm",
+      "lines": [
+        "Two bridges, one signal. Keep moving.",
+        "The middle relay tops the timer back up."
+      ]
+    },
+    {
+      "type": "signal.relay",
+      "x": 49,
+      "y": 10,
+      "channel": "D",
+      "duration": 7000
+    },
+    {
+      "type": "signal.bridge",
+      "x": 52,
+      "y": 11,
+      "channel": "D",
+      "w": 6
+    },
+    {
+      "type": "coin",
+      "x": 54,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 56,
+      "y": 9
+    },
+    {
+      "type": "signal.relay",
+      "x": 58,
+      "y": 8,
+      "channel": "D",
+      "duration": 7000
+    },
+    {
+      "type": "coin",
+      "x": 60,
+      "y": 5
+    },
+    {
+      "type": "signal.bridge",
+      "x": 62,
+      "y": 11,
+      "channel": "D",
+      "w": 6
+    },
+    {
+      "type": "coin",
+      "x": 64,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 66,
+      "y": 9
+    },
+    {
+      "type": "enemy.walker",
+      "x": 72,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 70,
+      "y": 7
+    },
+    {
+      "type": "coin",
+      "x": 71,
+      "y": 7
+    },
+    {
+      "type": "goal",
+      "x": 77,
+      "y": 8
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { settings } from '@/systems/Settings';
 import { TouchControls } from '@/ui/TouchControls';
 
 /**
@@ -17,6 +18,8 @@ export class HudScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+  private prefsText!: Phaser.GameObjects.Text;
+  private toastTimer?: Phaser.Time.TimerEvent;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -48,14 +51,20 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.add
-      .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
+      .text(GAME.WIDTH / 2, 16, level ? `◈ ${level.name}` : '', {
         fontFamily: GAME.FONT,
         fontSize: '17px',
-        color: '#ffffff',
+        color: '#7ef2d0',
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud)
       .setShadow(0, 2, '#00000088', 3);
+
+    // Sound / effects state, always visible, so M and V are discoverable.
+    this.prefsText = this.add
+      .text(GAME.WIDTH - 118, 27, '', { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' })
+      .setOrigin(1, 0.5)
+      .setDepth(DEPTH.hud);
 
     this.livesText = this.add
       .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
@@ -88,12 +97,29 @@ export class HudScene extends Phaser.Scene {
       .setAlpha(0);
 
     this.refreshStats();
+    this.refreshPrefs();
+
+    // Controls strip, shown from the first level so E is known before it is needed.
+    const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+    if (!coarse) {
+      this.add
+        .text(14, GAME.HEIGHT - 10, 'A/D move   SPACE jump   E relay   H hint   ESC pause   M sound   V effects', {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: '#dbe7ff',
+          backgroundColor: '#0b122099',
+          padding: { x: 6, y: 2 },
+        })
+        .setOrigin(0, 1)
+        .setDepth(DEPTH.hud);
+    }
 
     this.unsubscribers.push(
+      bus.on('settings:changed', () => this.refreshPrefs()),
       bus.on('coins:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
-      bus.on('toast', ({ text }) => this.showToast(text)),
+      bus.on('toast', ({ text, ms }) => this.showToast(text, ms)),
     );
 
     if (level?.hint) {
@@ -120,8 +146,16 @@ export class HudScene extends Phaser.Scene {
     this.livesText.setText(filled + empty);
   }
 
-  private showToast(text: string): void {
+  private refreshPrefs(): void {
+    this.prefsText.setText(
+      `♪ ${settings.muted ? 'OFF' : 'ON'}  FX ${settings.reducedFx ? 'LOW' : 'FULL'}`,
+    );
+  }
+
+  showToast(text: string, ms = 4200): void {
     this.tweens.killTweensOf(this.toast);
+    // An earlier toast's fade-out must not cut this one short.
+    this.toastTimer?.remove();
     this.toast.setText(text).setAlpha(0);
 
     this.tweens.add({
@@ -129,7 +163,7 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.toastTimer = this.time.delayedCall(ms, () => {
           this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
         });
       },

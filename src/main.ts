@@ -3,6 +3,8 @@ import Phaser from 'phaser';
 import '@/content';
 
 import { GAME } from '@/config/game';
+// Side-effect import: registers the M / V keys and unlocks audio on first input.
+import '@/systems/Audio';
 import { TUNING } from '@/config/physics';
 import { BootScene, PreloadScene, TitleScene } from '@/scenes/BootScene';
 import { GameScene } from '@/scenes/GameScene';

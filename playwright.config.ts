@@ -11,6 +11,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 45_000,
   fullyParallel: false,
+  // Real-time physics tests: parallel workers starve the game loop and skew timing.
+  workers: 1,
   use: {
     baseURL: 'http://localhost:4317',
     trace: 'retain-on-failure',

@@ -90,7 +90,9 @@ if (fs.existsSync(path.join(ROOT, '.env.local'))) {
   console.warn('[WARN] .env.local exists locally. Do not include secrets in your submission.');
 }
 
-const secretHits = scanForSecrets(path.join(ROOT, 'src'));
+const secretHits = ['src', 'server', 'api'].flatMap((dir) =>
+  fs.existsSync(path.join(ROOT, dir)) ? scanForSecrets(path.join(ROOT, dir)) : [],
+);
 if (secretHits.length > 0) {
   console.error(`[FAIL] Possible hardcoded API key found in: ${secretHits.join(', ')}`);
   process.exit(1);
