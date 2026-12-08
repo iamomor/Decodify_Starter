@@ -161,8 +161,7 @@ export async function handleHint(request: Request, deps: HintDeps): Promise<Resp
     if (!strategy) {
       // Short, secret-free snippet for the deployment logs.
       console.warn('hint invalid-output', JSON.stringify(data.choices?.[0]?.message?.content ?? null)?.slice(0, 200));
-      // TEMP-DIAG: remove after diagnosis.
-      return new Response(JSON.stringify({ ok: false, reason: 'invalid-output', diag: JSON.stringify(data.choices?.[0]).slice(0, 700) }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return reply(200, { ok: false, reason: 'invalid-output' });
     }
 
     cache.set(cacheKey, { strategy, at: now });
