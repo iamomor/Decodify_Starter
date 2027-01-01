@@ -17,6 +17,8 @@
  * corners.
  */
 
+import { installHintModeTracking } from './inputHints';
+
 export interface StageRect {
   x: number;
   y: number;
@@ -85,6 +87,9 @@ function visibleSize(): { w: number; h: number } {
  */
 export function installStageService(): void {
   if (typeof window === 'undefined') return;
+  // Hint wording follows the last-used input (touch vs keyboard);
+  // data-input below still decides whether touch controls exist.
+  installHintModeTracking();
   const root = document.documentElement;
   const coarse = window.matchMedia('(any-pointer: coarse)');
   const primaryCoarse = window.matchMedia('(pointer: coarse)');

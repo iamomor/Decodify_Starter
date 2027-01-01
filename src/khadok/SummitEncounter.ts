@@ -3,7 +3,7 @@ import type { GameScene } from '@/scenes/GameScene';
 import { ShaonBoss, type ShaonBossSave } from './shaonBoss';
 import { getDifficulty } from './difficulty';
 import { chapterPreferences } from './preferences';
-import { t } from './localization';
+import { th } from './localization';
 import type { KhadokPlayer } from './KhadokPlayer';
 import { segmentHitsBox } from './combatGeometry';
 import { settings } from '@/systems/Settings';
@@ -242,8 +242,8 @@ export class SummitEncounter {
     }
   }
   cue() {
-    if (this.arrivalMs) return t('summitArrival');
-    return t(
+    if (this.arrivalMs) return th('summitArrival');
+    return th(
       this.model.phase === 'warning'
         ? this.model.pattern === 'skip'
           ? 'bossSkipCue'

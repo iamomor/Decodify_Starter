@@ -115,6 +115,12 @@ export interface QueuedCaption {
   kind: CaptionKind;
   /** Remaining display time; preserved when suspended by a panel. */
   remainingMs: number;
+  /**
+   * Locale source for instruction captions, so the wording can be
+   * re-resolved when the player switches between touch and keyboard
+   * (Step 2). Story captions leave this unset and never change.
+   */
+  source?: { key: string; values?: Record<string, string | number> };
 }
 
 export const CAPTION_DISPLAY_MS = 6500;

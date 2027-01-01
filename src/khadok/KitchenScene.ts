@@ -8,7 +8,7 @@ import { KhadokPlayer, PLAYER_SPEC } from './KhadokPlayer';
 import { StreetOverlay } from './StreetOverlay';
 import { StreetAudio } from './StreetAudio';
 import { khadokProgress } from './progress';
-import { t, language } from './localization';
+import { t, th, language } from './localization';
 import { settingsView } from './settingsView';
 import { chapterOneCast } from './castAssets';
 import { makeLobbySurfaces } from './lobbyArt';
@@ -139,7 +139,7 @@ export class KitchenScene extends GameScene {
     this.ui = new StreetOverlay(
       {
         interact: { label: t('interact'), run: () => this.interact() },
-        hint: { label: t('hint'), run: () => this.ui.say(t('kitchenHelp')) },
+        hint: { label: t('hint'), run: () => this.ui.sayKey('kitchenHelp') },
         pause: { label: t('pause'), run: () => this.pause() },
         echo: { label: t('echo'), run: () => {} },
       },
@@ -248,7 +248,7 @@ export class KitchenScene extends GameScene {
     this.danceButton = document.createElement('button');
     this.danceButton.type = 'button';
     this.danceButton.className = 'khadok-dance-action';
-    this.danceButton.textContent = t('danceAction');
+    this.danceButton.textContent = th('danceAction');
     this.danceButton.onclick = (event) => {
       this.celebrate();
       if (event.detail > 0) {
@@ -294,7 +294,7 @@ export class KitchenScene extends GameScene {
     on('X', () => this.sprint());
     on('V', () => this.vanish());
     on('B', () => this.celebrate());
-    on('H', () => this.ui.say(t('kitchenHelp')));
+    on('H', () => this.ui.sayKey('kitchenHelp'));
     on('P', () => this.pause());
     on('ESC', () => {
       if (this.view === 'settings') this.pausePanel();
@@ -811,16 +811,16 @@ export class KitchenScene extends GameScene {
     }
     const cue =
       this.encounter.pattern === 1
-        ? t('ladyOverhead')
+        ? th('ladyOverhead')
         : this.encounter.recovering
           ? t('ladyOpening')
-          : t(this.encounter.pattern === 2 ? 'ladyPair' : 'ladySweep');
+          : th(this.encounter.pattern === 2 ? 'ladyPair' : 'ladySweep');
     this.ui.updateLadyDon(phase === 'fight' ? this.state.hp : undefined, cue);
     this.ui.updateFishFire(phase === 'fight', this.encounter.fishCooldown);
     this.ui.updatePounce(
       !['door', 'cornered', 'rescue'].includes(phase),
       p.pounce.cooldownMs,
-      t('sprintAction'),
+      th('sprintAction'),
     );
     this.ui.updateSlidePunch(!['door', 'cornered', 'rescue'].includes(phase), p.slide.cooldownMs);
     this.ui.updateVanish(
@@ -828,21 +828,23 @@ export class KitchenScene extends GameScene {
       p.vanish.cooldownMs,
       p.vanish.active,
     );
-    this.ui.updateObjective(
-      t(
-        phase === 'approach'
-          ? 'kitchenGoal'
-          : phase === 'fight'
-            ? 'ladyGoal'
-            : phase === 'practice'
-              ? 'vanishGoal'
-              : phase === 'escape'
-                ? 'escapeGoal'
-                : phase === 'roof'
-                  ? 'roofGoal'
-                  : 'kitchenStory',
-      ),
+    this.ui.updateObjectiveKey(
+      phase === 'approach'
+        ? 'kitchenGoal'
+        : phase === 'fight'
+          ? 'ladyGoal'
+          : phase === 'practice'
+            ? 'vanishGoal'
+            : phase === 'escape'
+              ? 'escapeGoal'
+              : phase === 'roof'
+                ? 'roofGoal'
+                : 'kitchenStory',
     );
+    if (this.danceButton) {
+      const dance = th('danceAction');
+      if (this.danceButton.textContent !== dance) this.danceButton.textContent = dance;
+    }
     this.ui.setInteractionPrompt(roof && p.x > 930 ? t('partTwoContinue') : undefined);
   }
   private save() {
@@ -1002,7 +1004,7 @@ export class KitchenScene extends GameScene {
         content: settingsView(this.music, () => {
           this.ui.refreshLanguage(t('chapterFive'));
           if (this.rotate) this.rotate.textContent = t('rotateKitchen');
-          if (this.danceButton) this.danceButton.textContent = t('danceAction');
+          if (this.danceButton) this.danceButton.textContent = th('danceAction');
           if (this.skipButton) this.skipButton.textContent = t('skipScene');
           this.settingsPanel();
         }),

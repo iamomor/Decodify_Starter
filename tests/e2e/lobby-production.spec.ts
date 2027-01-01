@@ -6,7 +6,7 @@ async function enter(page:Page,checkpoint?:object){
   if(cp&&!sessionStorage.getItem('seed-production')){localStorage.setItem('khadok.lobby-checkpoint.v1',JSON.stringify(cp));sessionStorage.setItem('seed-production','1');}
  },checkpoint);
  await page.goto('/?renderer=canvas&lang=en');
- await expect(page.locator('.khadok-menu nav button')).toHaveCount(6);
+ await expect(page.locator('.khadok-menu nav button')).toHaveCount(5);
  await expect(page.getByRole('button',{name:/Development only/})).toHaveCount(0);
  await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Enter the lobby'}).click();
 }

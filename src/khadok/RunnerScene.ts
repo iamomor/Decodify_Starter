@@ -17,7 +17,8 @@ import { StreetAudio } from './StreetAudio';
 import { campaignMusic } from './CampaignMusic';
 import { settingsView } from './settingsView';
 import { chapterPreferences } from './preferences';
-import { language, t } from './localization';
+import { language, t, th } from './localization';
+import { hintMode } from './inputHints';
 import { chasePoint, chasePair } from './runnerCamera';
 import { RunnerCinema } from './RunnerCinema';
 import { RunnerStreet } from './RunnerStreet';
@@ -117,7 +118,6 @@ export class RunnerScene extends Phaser.Scene {
   private readonly directions = new Map<number | string, number>();
   private held = 0;
   private swipe?: { x: number; y: number; id: number };
-  private readonly touchScreen = matchMedia('(any-pointer: coarse)');
   private direction(source: number | string, value: number) {
     if (value) this.directions.set(source, value);
     else this.directions.delete(source);
@@ -129,7 +129,7 @@ export class RunnerScene extends Phaser.Scene {
     this.swipe = undefined;
   }
   private controlLabel(label: string) {
-    return this.touchScreen.matches ? label.split(' · ')[0] : label;
+    return hintMode() === 'touch' ? label.split(' · ')[0] : label;
   }
   private ringLayout(w: number, h: number) {
     // Keep the same footing through the arrival, bout and victory cuts.
@@ -350,7 +350,7 @@ export class RunnerScene extends Phaser.Scene {
       return;
     }
     if (!this.model.state.takeoff && !inPursuit(this.model.state.elapsed))
-      this.say(t(this.model.state.stage === 'finale' ? 'runnerFinaleHelp' : 'runnerHelp'));
+      this.say(th(this.model.state.stage === 'finale' ? 'runnerFinaleHelp' : 'runnerHelp'));
     this.paint(0);
     this.save();
   }
@@ -453,9 +453,9 @@ export class RunnerScene extends Phaser.Scene {
       ['vanish', 'vanishAction'],
       ['kick', 'boliKick'],
     ] as const) {
-      const b = this.button(this.controlLabel(t(shortLabels[a])), () => {});
-      b.setAttribute('aria-label', t(label));
-      b.title = t(label);
+      const b = this.button(this.controlLabel(th(shortLabels[a])), () => {});
+      b.setAttribute('aria-label', th(label));
+      b.title = th(label);
       b.dataset.action = a;
       b.onpointerdown = (e) => {
         e.preventDefault();
@@ -771,7 +771,7 @@ export class RunnerScene extends Phaser.Scene {
     this.banterMs = 12000;
     this.save();
     this.say(
-      t(
+      th(
         s.stage === 'chase'
           ? 'runnerHelp'
           : s.stage === 'rescue'
@@ -1132,7 +1132,7 @@ export class RunnerScene extends Phaser.Scene {
         if (!flight && remaining < 2600 && remaining > 100 && !m.resolved.has(row.id)) {
           const threat = row.lanes.find((hazard) => hazard.lane === s.lane);
           noticeText = threat
-            ? t(this.hazardLabel(threat.kind))
+            ? th(this.hazardLabel(threat.kind))
             : row.bonus
               ? t('runnerDouble')
               : t(routeSection(s.elapsed).key);
@@ -1626,7 +1626,7 @@ export class RunnerScene extends Phaser.Scene {
       const visible = !intro && !won;
       if (b.hidden === visible) b.hidden = !visible;
       if (!visible) continue;
-      const label = t(keys[a]);
+      const label = th(keys[a]);
       const accessible = a === 'left' ? t('runnerLeft') : a === 'right' ? t('runnerRight') : label;
       this.setText(b, this.controlLabel(label));
       if (b.title !== label) b.title = label;
@@ -1834,7 +1834,7 @@ export class RunnerScene extends Phaser.Scene {
     }
     if (this.model.failed) {
       const tip = document.createElement('small');
-      tip.textContent = t(
+      tip.textContent = th(
         this.model.state.stage === 'finale'
           ? 'runnerFinaleHelp'
           : inPursuit(this.model.state.elapsed)
@@ -1972,9 +1972,9 @@ export class RunnerScene extends Phaser.Scene {
       kick: 'boliKick',
     } as const;
     for (const [action, button] of this.actions) {
-      this.setText(button, this.controlLabel(t(shortLabels[action])));
-      button.setAttribute('aria-label', t(labels[action]));
-      button.title = t(labels[action]);
+      this.setText(button, this.controlLabel(th(shortLabels[action])));
+      button.setAttribute('aria-label', th(labels[action]));
+      button.title = th(labels[action]);
     }
     this.root.querySelector('.runner-controls')?.setAttribute('aria-label', t('movement'));
     const pause = this.root.querySelector<HTMLElement>('.runner-hud>button');

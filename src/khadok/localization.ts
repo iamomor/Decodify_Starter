@@ -1,5 +1,6 @@
 import bn from './locales/bn.json';
 import en from './locales/en.json';
+import { hintKeyFor, hintMode } from './inputHints';
 
 export type Language = 'bn' | 'en';
 type Message = keyof typeof en;
@@ -35,4 +36,14 @@ export function t(message: Message, values: Values = {}): string {
     if (value === undefined) return token;
     return typeof value === 'number' && language === 'bn' ? banglaDigits.format(value) : String(value);
   });
+}
+
+/**
+ * Instruction text for the input the player is using now: keys with a
+ * touch variant (see TOUCH_HINT_KEYS) render touch wording in touch
+ * mode and the unchanged keyboard wording otherwise. Story dialogue
+ * keeps using t() so character speech is never rewritten.
+ */
+export function th(message: Message, values: Values = {}): string {
+  return t(hintKeyFor(message, hintMode()) as Message, values);
 }

@@ -13,7 +13,7 @@ import { catPose } from './catPose';
 import { StreetOverlay } from './StreetOverlay';
 import { StreetAudio } from './StreetAudio';
 import { settingsView } from './settingsView';
-import { t } from './localization';
+import { t, th } from './localization';
 import { khadokProgress } from './progress';
 import { freshStairCheckpoint, type StairCheckpoint } from './stairState';
 import {
@@ -330,7 +330,7 @@ export class StairScene extends GameScene {
     this.ui = new StreetOverlay(
       {
         interact: { label: t('interact'), run: () => this.interact() },
-        hint: { label: t('hint'), run: () => this.ui.say(t('stairsHelp')) },
+        hint: { label: t('hint'), run: () => this.ui.sayKey('stairsHelp') },
         pause: { label: t('pause'), run: () => this.pause() },
         echo: { label: t('echo'), run: () => this.echo() },
       },
@@ -384,7 +384,7 @@ export class StairScene extends GameScene {
     else
       this.show(
         t('chapterThree'),
-        [t('stairsArrival'), t('stairsRoute')],
+        [t('stairsArrival'), th('stairsRoute')],
         [
           {
             label: t('stairsEnter'),
@@ -417,7 +417,7 @@ export class StairScene extends GameScene {
     bind('Q', () => this.echo());
     bind('F', () => this.slide());
     this.fireKey = keyboard?.addKey('J', false);
-    bind('H', () => this.ui.say(t('stairsHelp')));
+    bind('H', () => this.ui.sayKey('stairsHelp'));
     bind('P', () => this.pause());
     bind('ESC', () => {
       if (this.liftOpening) return;
@@ -562,7 +562,7 @@ export class StairScene extends GameScene {
         110;
     if (Math.hypot(p.x - this.toy.x, p.y - this.toy.y) < 26 && Math.abs(p.body.velocity.x) > 40) {
       p.body.setVelocityX(0);
-      this.ui.say(t('stairsHelp'));
+      this.ui.sayKey('stairsHelp');
     }
     this.tokens.forEach((token, i) => {
       if (!(this.state.tokens & (1 << i)) && Math.hypot(p.x - token.x, p.y - token.y) < 40) {
@@ -796,7 +796,7 @@ export class StairScene extends GameScene {
   }
   private objective() {
     if (this.encounter?.active) {
-      this.ui.updateObjective(t('fishBossGoal'));
+      this.ui.updateObjectiveKey('fishBossGoal');
       return;
     }
     const keys = [
@@ -810,13 +810,11 @@ export class StairScene extends GameScene {
       'stairsFinal',
       'stairsRibbon',
     ] as const;
-    this.ui.updateObjective(
-      t(
-        this.state.stage === 7 && this.state.finalPounce && this.state.finalEcho
-          ? 'fishSummitGoal'
-          : keys[this.state.stage],
-        { count: this.state.bells },
-      ),
+    this.ui.updateObjectiveKey(
+      this.state.stage === 7 && this.state.finalPounce && this.state.finalEcho
+        ? 'fishSummitGoal'
+        : keys[this.state.stage],
+      { count: this.state.bells },
     );
   }
   private save() {
@@ -933,7 +931,7 @@ export class StairScene extends GameScene {
       t(this.state.boss?.defeated ? 'bossDefeated' : 'stairsRibbon'),
       [
         t(this.state.boss?.defeated ? 'bossWon' : 'stairsEnding'),
-        ...(this.state.boss?.defeated ? [t('bossCompleteReward')] : []),
+        ...(this.state.boss?.defeated ? [th('bossCompleteReward')] : []),
         t('stairsUpcoming'),
       ],
       [

@@ -84,7 +84,7 @@ async function enter(page: Page, lang = 'en') {
     sessionStorage.setItem('quiz-seed', '1');
   });
   await page.goto(url.replace('lang=en', `lang=${lang}`));
-  await page.getByRole('button', { name: copy.chapters, exact: true }).click();
+  await page.getByRole('button', { name: copy.newGame, exact: true }).click();
   await page.getByRole('button', { name: copy.playChapterFour, exact: true }).click();
   await page.getByRole('button', { name: copy.quizBoardTogether, exact: true }).click();
 }

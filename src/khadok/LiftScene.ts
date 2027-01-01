@@ -20,7 +20,7 @@ import {
   acceptLiftSymbol,
   type LiftCheckpoint,
 } from './liftState';
-import { t, language } from './localization';
+import { t, th, language } from './localization';
 import {
   makeLiftQuiz,
   stepLiftQuiz,
@@ -163,7 +163,7 @@ export class LiftScene extends GameScene {
     this.ui = new StreetOverlay(
       {
         interact: { label: t('interact'), run: () => this.interact() },
-        hint: { label: t('hint'), run: () => this.ui.say(t('liftHelp')) },
+        hint: { label: t('hint'), run: () => this.ui.sayKey('liftHelp') },
         pause: { label: t('pause'), run: () => this.pause() },
         echo: { label: t('echo'), run: () => this.echo() },
       },
@@ -390,7 +390,7 @@ export class LiftScene extends GameScene {
     bind('F', () => this.slide());
     bind('Q', () => this.echo());
     bind('G', () => this.sense());
-    bind('H', () => this.ui.say(t('liftHelp')));
+    bind('H', () => this.ui.sayKey('liftHelp'));
     bind('P', () => this.pause());
     bind('ESC', () => {
       if (this.view === 'settings') this.pausePanel();
@@ -767,7 +767,7 @@ export class LiftScene extends GameScene {
     const footer = document.createElement('div');
     footer.className = 'khadok-quiz-footer';
     const controls = document.createElement('small');
-    controls.textContent = t('quizUntimed');
+    controls.textContent = th('quizUntimed');
     footer.append(hint, controls);
     dock.append(top, title, answers, feedback, footer);
     this.ui.root.append(dock);
@@ -836,7 +836,7 @@ export class LiftScene extends GameScene {
     }
     this.eventButton.dataset.liftEvent = event;
     this.eventButton.dataset.settled = String(settled);
-    const label = t(
+    const label = th(
       settled
         ? 'liftEventSafe'
         : event === 'sway'
@@ -1010,7 +1010,7 @@ export class LiftScene extends GameScene {
     this.ui.updateLives(this.health.remaining);
     this.show(
       t('liftComplete'),
-      [t(this.state.quiz ? 'quizArrivedTogether' : 'liftIfteeLine'), t('liftScentReward')],
+      [t(this.state.quiz ? 'quizArrivedTogether' : 'liftIfteeLine'), th('liftScentReward')],
       [
         { label: t('enterKitchen'), run: () => void this.enterKitchen() },
         {
@@ -1031,17 +1031,15 @@ export class LiftScene extends GameScene {
       this.ui.updateObjective(t('quizRideGoal', { count: this.state.quiz.answered }));
       return;
     }
-    this.ui.updateObjective(
-      t(
-        this.state.stage === 0
-          ? 'liftGoalTalk'
-          : this.state.stage === 1
-            ? 'liftSymbolOrder'
-            : this.state.stage === 2
-              ? 'liftRideGoal'
-              : 'liftExploreGoal',
-        { count: this.state.waves },
-      ),
+    this.ui.updateObjectiveKey(
+      this.state.stage === 0
+        ? 'liftGoalTalk'
+        : this.state.stage === 1
+          ? 'liftSymbolOrder'
+          : this.state.stage === 2
+            ? 'liftRideGoal'
+            : 'liftExploreGoal',
+      { count: this.state.waves },
     );
     this.ui.updateCollectibles(this.state.keepsake ? t('liftKeepsakeSaved') : '');
   }

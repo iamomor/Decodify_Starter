@@ -1,6 +1,7 @@
 import { settings } from '@/systems/Settings';
 import { StreetAudio, mixChannels } from './StreetAudio';
-import { language, setLanguage, t } from './localization';
+import { language, setLanguage, t, th } from './localization';
+import { hintMode } from './inputHints';
 import { chapterPreferences, setChapterPreference } from './preferences';
 import { cycleDifficulty, getDifficulty, setDifficulty, difficultyModes } from './difficulty';
 
@@ -129,11 +130,11 @@ export function settingsView(
   const controls = section(t('movement'));
   const text = document.createElement('p');
   text.textContent = [
-    t('tutorialMove'),
-    t('tutorialJump'),
-    t('tutorialTalk'),
-    t('settingsControls'),
-    t('settingsAbilityControls'),
+    ...(hintMode() === 'touch'
+      ? [t('tutorialTouch'), t('tutorialTap')]
+      : [t('tutorialMove'), t('tutorialJump'), t('tutorialTalk')]),
+    th('settingsControls'),
+    th('settingsAbilityControls'),
   ].join(' ');
   controls.append(text);
   return root;

@@ -226,7 +226,7 @@ test('mobile rotation safely pauses Vanish, touch resumes escape and settings ke
     });
     await openKitchen(page, true);
     await expect(page.locator('.khadok-rotate-tip')).toBeVisible();
-    await page.getByRole('button', { name: 'Vanish · V', exact: true }).first().tap();
+    await page.getByRole('button', { name: 'Vanish', exact: true }).first().tap();
     await page.evaluate(() => document.exitFullscreen().catch(() => {}));
     await page.setViewportSize({ width: 915, height: 412 });
     await expect(page.getByRole('heading', { name: 'Paused', exact: true })).toBeVisible();
@@ -266,7 +266,7 @@ test('mobile rotation safely pauses Vanish, touch resumes escape and settings ke
         (window.__DECODIFY__!.scene.getScene('KhadokKitchen') as any).player.vanish.cooldownMs ===
         0,
     );
-    await page.getByRole('button', { name: 'Vanish · V', exact: true }).first().tap();
+    await page.getByRole('button', { name: 'Vanish', exact: true }).first().tap();
     await holdKitchenTouch(
       page,
       page.getByRole('button', { name: 'Move right', exact: true }),

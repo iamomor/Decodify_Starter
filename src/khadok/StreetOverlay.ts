@@ -1,7 +1,8 @@
 import {pauseFact} from './pauseFact';
 import { settings } from '@/systems/Settings';
 import { input } from '@/systems/InputManager';
-import { language, t } from './localization';
+import { language, t, th } from './localization';
+import { hintMode, installHintModeTracking, onHintModeChange } from './inputHints';
 import { castPortraits, saifulExpressions } from './castAssets';
 import type { MarketSpeaker } from './marketDialogue';
 import { marketCoverBackground, marketElevation } from './artAssets';
@@ -51,6 +52,7 @@ export class StreetOverlay {
   private readonly objective = document.createElement('button');
   private readonly objectiveAnnouncer = document.createElement('p');
   private objectiveFullText = '';
+  private objectiveSource?: { key: string; values?: Record<string, string | number> };
   private objectiveExpanded = false;
   private tutorialDesired = false;
   private bossCueDesired = false;
@@ -93,6 +95,9 @@ export class StreetOverlay {
     chapterTitle = t('chapter'),
     minimal = false,
   ) {
+    installHintModeTracking();
+    const stopHintTracking = onHintModeChange(() => this.refreshHintText());
+    this.lifecycle.signal.addEventListener('abort', stopHintTracking);
     this.root.className = 'khadok-interface';
     this.root.classList.toggle('khadok-minimal', minimal);
     this.root.lang = language;
@@ -163,11 +168,10 @@ export class StreetOverlay {
     this.tutorial.hidden = true;
     const keyboard = document.createElement('span');
     keyboard.className = 'khadok-keyboard-help';
-    keyboard.textContent = [t('tutorialMove'), t('tutorialJump'), t('tutorialTalk')].join(' ');
     const touch = document.createElement('span');
     touch.className = 'khadok-touch-help';
-    touch.textContent = [t('tutorialTouch'), t('tutorialTap')].join(' ');
     this.tutorial.append(keyboard, touch);
+    this.renderTutorial();
     this.lives.className = 'khadok-lives';
     this.lives.hidden = true;
     this.lives.setAttribute('role', 'status');
@@ -278,23 +282,23 @@ export class StreetOverlay {
   }
 
   private skillLabel(b: HTMLButtonElement, label: string, compact: string) {
-    const text = this.touchScreen.matches ? compact : label;
+    const text = hintMode() === 'touch' ? compact : label;
     if (b.textContent !== text) b.textContent = text;
     if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
   }
 
   updateCampaignStats():void{
-    if(this.scentButton)this.scentButton.hidden=!khadokProgress.scentSense;
+    if(this.scentButton){this.scentButton.hidden=!khadokProgress.scentSense;const scent=th('liftSenseAction');if(this.scentButton.textContent!==scent)this.scentButton.textContent=scent;}
     const fish=t(this.root.dataset.bossActive==='true'?'fishReserve':'earnedFish',{count:khadokProgress.snapshot.bestFish}),mode=t('difficulty',{mode:t(getDifficulty())});
     if(this.earnedFish.textContent!==fish)this.earnedFish.textContent=fish;
     const hidden = this.localFish || !khadokProgress.echoMeow;
     if (this.earnedFish.hidden !== hidden) this.earnedFish.hidden = hidden;
     if(this.mode.textContent!==mode)this.mode.textContent=mode;
   }
-  addScent(run:()=>void):void{this.scentButton=button({label:t('liftSenseAction'),run});this.scentButton.hidden=!khadokProgress.scentSense;this.hud.querySelector('.khadok-hud-actions')?.append(this.scentButton);}
+  addScent(run:()=>void):void{this.scentButton=button({label:th('liftSenseAction'),run});this.scentButton.hidden=!khadokProgress.scentSense;this.hud.querySelector('.khadok-hud-actions')?.append(this.scentButton);}
   addFishFire(run:()=>void):void {
     this.fireAction=run;
-    this.fireButton=button({label:t('fishFire'),run:()=>{}});
+    this.fireButton=button({label:th('fishFire'),run:()=>{}});
     this.fireButton.onclick = event => { if (!event.detail) run(); };
     this.fireButton.className='khadok-fish-fire';this.fireButton.hidden=true;
     this.fireButton.addEventListener('pointerdown',event=>{
@@ -316,7 +320,7 @@ export class StreetOverlay {
     this.skillLabel(this.fireButton, label, t('touchFish'));
   }
   addSlidePunch(run:()=>void):void{
-    this.slideButton=button({label:t('slideAction'),run:()=>{}});this.slideButton.className='khadok-slide-action';this.slideButton.hidden=true;
+    this.slideButton=button({label:th('slideAction'),run:()=>{}});this.slideButton.className='khadok-slide-action';this.slideButton.hidden=true;
     this.slideButton.addEventListener('pointerdown',event=>{event.preventDefault();if(!this.slideButton?.disabled)run();});
     this.slideButton.addEventListener('click',event=>{if(event.detail===0)run();});
     this.slideProgress=document.createElement('progress');this.slideProgress.className='khadok-slide-progress';this.slideProgress.max=1200;this.slideProgress.hidden=true;
@@ -393,6 +397,49 @@ export class StreetOverlay {
     input.clearTransient();
   }
 
+  private renderTutorial(): void {
+    const keyboard = this.tutorial.querySelector('.khadok-keyboard-help');
+    const touch = this.tutorial.querySelector('.khadok-touch-help');
+    if (keyboard)
+      keyboard.textContent = [t('tutorialMove'), t('tutorialJump'), t('tutorialTalk')].join(' ');
+    if (touch) touch.textContent = [t('tutorialTouch'), t('tutorialTap')].join(' ');
+  }
+
+  /**
+   * Touch/keyboard switch (or language change): re-word every visible
+   * instruction surface that came from a locale key. Tutorial and
+   * prompt key glyphs swap in CSS via html[data-hint-mode]; skill
+   * buttons re-label on their next per-frame update.
+   */
+  private refreshHintText(announceObjective = false): void {
+    if (this.objectiveSource)
+      this.setObjective(
+        th(
+          this.objectiveSource.key as Parameters<typeof th>[0],
+          this.objectiveSource.values,
+        ),
+        // Input-mode switches only re-word the same task: update the
+        // visible text and accessible label without re-announcing the
+        // whole objective to screen readers. Language changes pass
+        // announceObjective=true (intentional user action).
+        announceObjective,
+      );
+    const resolve = (caption?: QueuedCaption) => {
+      if (caption?.source)
+        caption.text = th(
+          caption.source.key as Parameters<typeof th>[0],
+          caption.source.values,
+        );
+    };
+    resolve(this.currentCaption);
+    for (const queued of this.captionQueue.pending) resolve(queued);
+    if (this.currentCaption)
+      this.caption.replaceChildren(
+        this.currentCaption.portrait ? this.portrait(this.currentCaption.portrait) : '',
+        this.currentCaption.text,
+      );
+  }
+
   setTutorialVisible(visible: boolean): void {
     this.tutorialDesired = visible;
     this.applyTextSurfaces();
@@ -440,7 +487,7 @@ export class StreetOverlay {
     this.skillLabel(this.abilityButton,text,readyLabel ? t('touchSprint') : text);
     if (this.abilityProgress.value !== 950 - cooldown) this.abilityProgress.value = 950 - cooldown;
   }
-  addVanish(run:()=>void){this.vanishButton=button({label:t('vanishAction'),run});this.vanishButton.className='khadok-vanish-action';this.vanishButton.hidden=true;this.hud.querySelector('.khadok-hud-actions')?.append(this.vanishButton);}
+  addVanish(run:()=>void){this.vanishButton=button({label:th('vanishAction'),run});this.vanishButton.className='khadok-vanish-action';this.vanishButton.hidden=true;this.hud.querySelector('.khadok-hud-actions')?.append(this.vanishButton);}
   updateVanish(unlocked:boolean,cooldown:number,active:boolean) {
     const b = this.vanishButton;
     if (!b) return;
@@ -449,7 +496,7 @@ export class StreetOverlay {
     const waiting = cooldown > 0 && !active;
     if (b.disabled !== waiting) b.disabled = waiting;
     const label = active ? t('vanishActive') : waiting
-      ? t('vanishCountdown',{seconds:Math.ceil(cooldown/1000)}) : t('vanishAction');
+      ? t('vanishCountdown',{seconds:Math.ceil(cooldown/1000)}) : th('vanishAction');
     this.skillLabel(b,label,waiting ? label : t('touchVanish'));
     if (b.getAttribute('aria-pressed') !== String(active)) b.setAttribute('aria-pressed',String(active));
   }
@@ -466,12 +513,37 @@ export class StreetOverlay {
     this.beatFeedback.textContent = text;
   }
 
+  /**
+   * Objective from a locale key: instruction objectives re-word
+   * themselves when the player switches between touch and keyboard.
+   */
+  updateObjectiveKey(
+    key: Parameters<typeof th>[0],
+    values?: Record<string, string | number>,
+  ): void {
+    this.objectiveSource = { key, values };
+    this.setObjective(th(key, values));
+  }
+
   updateObjective(text: string): void {
+    this.objectiveSource = undefined;
+    this.setObjective(text);
+  }
+
+  /**
+   * announce=true for a task change (or intentional language change):
+   * the live region speaks the new objective once. announce=false for
+   * a wording-only change (touch/keyboard switch): chip text and
+   * aria-label update silently, expanded state is kept, and the live
+   * region is left untouched so hybrid-device players are not
+   * interrupted with the same task again.
+   */
+  private setObjective(text: string, announce = true): void {
     if (text === this.objectiveFullText) return;
     this.objectiveFullText = text;
-    this.objectiveExpanded = false;
+    if (announce) this.objectiveExpanded = false;
     this.renderObjectiveChip();
-    if (text) {
+    if (text && announce) {
       // Clear first so a repeated objective is still announced.
       this.objectiveAnnouncer.textContent = '';
       requestAnimationFrame(() => {
@@ -558,6 +630,21 @@ export class StreetOverlay {
    */
   say(text: string, portrait?: string): void {
     this.requestCaption({ text, portrait, kind: 'protected', remainingMs: CAPTION_DISPLAY_MS });
+  }
+
+  /** Protected instruction caption from a locale key (see updateObjectiveKey). */
+  sayKey(
+    key: Parameters<typeof th>[0],
+    values?: Record<string, string | number>,
+    portrait?: string,
+  ): void {
+    this.requestCaption({
+      text: th(key, values),
+      portrait,
+      kind: 'protected',
+      remainingMs: CAPTION_DISPLAY_MS,
+      source: { key, values },
+    });
   }
 
   /** Explicit scene supersede: clears the showing caption only. */
@@ -704,6 +791,10 @@ export class StreetOverlay {
       .querySelectorAll('button')
       .forEach((button, index) => button.setAttribute('aria-label', t(labels[index])));
     this.abilityProgress?.setAttribute('aria-label', t('pounceRecovery'));
+    this.renderTutorial();
+    // Intentional language change: announce the objective once in the
+    // new language so screen-reader players hear where they stand.
+    this.refreshHintText(true);
     this.talkTarget = undefined;
     this.applyTextSurfaces();
   }

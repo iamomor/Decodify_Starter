@@ -21,7 +21,7 @@ import { chapterLoading } from './chapterLoading';
 import { streetFoundation } from './streetFoundation';
 import { drawCast, drawFish, drawMimo, makeStreetSurfaces, streetBackdrop } from './streetArt';
 import { StreetOverlay } from './StreetOverlay';
-import { language, t } from './localization';
+import { language, t, th } from './localization';
 import { getDifficulty } from './difficulty';
 import { marketDialogue, type MarketConversation } from './marketDialogue';
 import { mixChannels, StreetAudio } from './StreetAudio';
@@ -296,9 +296,9 @@ export class KhadokScene extends GameScene {
     for (const [i, plant] of this.foliage.entries())
       plant.setRotation(settings.reducedFx ? 0 : Math.sin(time * 0.0008 + i) * 0.008);
     if (this.resonator && this.near(this.resonator, 140) && !this.run.gateOpened) {
-      this.ui.setInteractionPrompt(t(this.run.solvedRhythm ? 'gateActivate' : 'gateLearn'));
+      this.ui.setInteractionPrompt(th(this.run.solvedRhythm ? 'gateActivate' : 'gateLearn'));
       this.resonator.setStrokeStyle(3, this.run.solvedRhythm ? 0xffe0a0 : 0x3e3326);
-    } else if (this.nearbyYardBell() >= 0) this.ui.setInteractionPrompt(t('bellActivate'));
+    } else if (this.nearbyYardBell() >= 0) this.ui.setInteractionPrompt(th('bellActivate'));
     else this.ui.setTalkTarget(talkTarget);
     this.ui.setAmbientTarget(talkTarget);
     if (talkTarget && this.ui.canShowAmbient && this.proximity.canSpeak(talkTarget, time)) {
@@ -713,7 +713,7 @@ export class KhadokScene extends GameScene {
       Math.abs(this.player.x - this.marketShutter.x) < 52
     ) {
       this.shutterHintShown = true;
-      this.ui.say(t('marketClosed'), castPortraits.saiful);
+      this.ui.sayKey('marketClosed', undefined, castPortraits.saiful);
     }
     if (!this.handcart || !this.run.gateOpened) return;
     this.cartElapsed += Math.min(delta, 100);
@@ -889,7 +889,7 @@ export class KhadokScene extends GameScene {
         this.ui.sayAmbient(t('saifulAmbient'), 'saiful', saifulExpressions[4]);
       else this.startMarketTalk('greeting');
     } else if (this.resonator && this.near(this.resonator, 140)) {
-      if (this.run.gateOpened) this.ui.say(t('yardEntry'));
+      if (this.run.gateOpened) this.ui.sayKey('yardEntry');
       else if (this.run.solvedRhythm) this.echoMeow();
       else this.ui.say(t('gateLearn'));
     } else if (this.nearbyYardBell() >= 0) this.echoMeow();
@@ -1030,7 +1030,7 @@ export class KhadokScene extends GameScene {
     if (this.mode !== 'playing') return;
     if (this.run.gateOpened) {
       this.ui.say(t(this.run.bellsRung === yardBells.length ? 'yardExit' : 'yardHint'));
-    } else this.ui.say(t(this.run.solvedRhythm ? 'gateHint' : 'streetHint'));
+    } else this.ui.sayKey(this.run.solvedRhythm ? 'gateHint' : 'streetHint');
   }
 
   private showRhythm(): void {
@@ -1045,7 +1045,7 @@ export class KhadokScene extends GameScene {
     );
     this.ui.showPanel(
       t('trailTitle'),
-      [t('trailIntro'), t('trailControls')],
+      [t('trailIntro'), th('trailControls')],
       [
         { label: t('returnStreet'), run: () => this.leaveSoundTrail() },
       ],
@@ -1140,7 +1140,7 @@ export class KhadokScene extends GameScene {
           ? t('yardExit')
           : t('yardObjective', { count: this.run.bellsRung, total: yardBells.length }),
       );
-    } else this.ui.updateObjective(t(this.run.solvedRhythm ? 'echoObjective' : 'streetObjective'));
+    } else this.ui.updateObjectiveKey(this.run.solvedRhythm ? 'echoObjective' : 'streetObjective');
   }
 
   private pauseStreet(): void {

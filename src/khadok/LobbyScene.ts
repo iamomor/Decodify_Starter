@@ -11,7 +11,7 @@ import { LOBBY_SCENE, secondChapter } from './campaign';
 import { STAIR_SCENE } from './stairCourse';
 import { ThreeHearts } from './campaignStats';
 import { chapterOneCast as castAssets } from './castAssets';
-import { t, language } from './localization';
+import { t, th, language } from './localization';
 import { khadokProgress } from './progress';
 import { StreetOverlay } from './StreetOverlay';
 import { StreetAudio } from './StreetAudio';
@@ -312,7 +312,7 @@ export class LobbyScene extends GameScene {
     this.ui.root.style.setProperty('--lobby-plate', `url(${chamber})`);
     this.ui.addPounce(() => this.pounce());
     this.ui.addSlidePunch(() => this.slide());
-    if (chapterPreferences().assisted || getDifficulty() === 'relaxed') this.ui.say(t('lobbyHint'));
+    if (chapterPreferences().assisted || getDifficulty() === 'relaxed') this.ui.sayKey('lobbyHint');
     this.ui.updatePounce(khadokProgress.pounce, (this.player as KhadokPlayer).pounce.cooldownMs);
     this.bindControls();
     this.ui.updateLives(this.health.remaining);
@@ -685,7 +685,7 @@ export class LobbyScene extends GameScene {
     if (step >= 2) {
       this.ui.showPanel(
         t('keeper'),
-        [t('keeperPaperwork'), t('formApproved')],
+        [t('keeperPaperwork'), th('formApproved')],
         [
           {
             label: t('continue'),
@@ -923,7 +923,7 @@ export class LobbyScene extends GameScene {
       this.streetAudio.interaction('parcel');
       this.streetAudio.gateChime(this.sorted.size);
       this.ui.say(t('filedParcel', { label }));
-      if (this.sorted.size === parcels.length) this.ui.say(t('lobbyAllDelivered'));
+      if (this.sorted.size === parcels.length) this.ui.sayKey('lobbyAllDelivered');
       this.objective();
     });
   }
@@ -1055,7 +1055,7 @@ export class LobbyScene extends GameScene {
     if (!settings.reducedFx) this.cameras.main.fadeIn(250, 17, 30, 25);
     this.closePanel();
     this.objective();
-    this.ui.say(t('practiceInstructions'));
+    this.ui.sayKey('practiceInstructions');
   }
 
   private finishPractice(): void {
@@ -1132,21 +1132,17 @@ export class LobbyScene extends GameScene {
       t('bonusCount', { count: this.postcards.toString(2).replace(/0/g, '').length }),
     );
     if (this.practice)
-      this.ui.updateObjective(
-        t('practiceObjective', {
-          count: this.practiceHits.toString(2).replace(/0/g, '').length,
-          key: pounceKey() === 'SHIFT' ? 'Shift' : 'X',
-        }),
-      );
+      this.ui.updateObjectiveKey('practiceObjective', {
+        count: this.practiceHits.toString(2).replace(/0/g, '').length,
+        key: pounceKey() === 'SHIFT' ? 'Shift' : 'X',
+      });
     else if (!this.paperwork) this.ui.updateObjective(t('lobbyPaperwork'));
-    else if (!this.opened) this.ui.updateObjective(t('lobbyBell'));
+    else if (!this.opened) this.ui.updateObjectiveKey('lobbyBell');
     else if (this.carried !== undefined)
-      this.ui.updateObjective(
-        t('lobbyCarryToShelf', {
-          label: t(parcels[this.carried].label),
-          symbol: ['◆', '●', '✦'][this.carried],
-        }),
-      );
+      this.ui.updateObjectiveKey('lobbyCarryToShelf', {
+        label: t(parcels[this.carried].label),
+        symbol: ['◆', '●', '✦'][this.carried],
+      });
     else if (this.sorted.size < parcels.length)
       this.ui.updateObjective(t('lobbySort', { count: this.sorted.size, total: parcels.length }));
     else this.ui.updateObjective(t('lobbyInspect'));
@@ -1154,7 +1150,7 @@ export class LobbyScene extends GameScene {
 
   private hint(): void {
     if (!this.dialog)
-      this.ui.say(t(!this.paperwork ? 'lobbyPaperwork' : !this.opened ? 'noBell' : 'lobbyHint'));
+      this.ui.sayKey(!this.paperwork ? 'lobbyPaperwork' : !this.opened ? 'noBell' : 'lobbyHint');
   }
 
   private closePanel(): void {

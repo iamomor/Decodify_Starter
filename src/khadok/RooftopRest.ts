@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { t } from './localization';
+import { th } from './localization';
 /** Safe rooftop staging: a rest spot, a quiet lookout and a clear onward path.
  * All decorations are non-colliding and use the existing approved roof plate. */
 export class RooftopRest {
@@ -32,8 +32,8 @@ export class RooftopRest {
   paint(visible: boolean, time: number, reduced: boolean, dancing: boolean) {
     this.root.setVisible(visible);
     if (!visible) return;
-    this.title.setText(t('roofRestSpot'));
-    this.exit.setText(t('roofOnwardSign'));
+    this.title.setText(th('roofRestSpot'));
+    this.exit.setText(th('roofOnwardSign'));
     const g = this.ink.clear();
     // Warm patterned resting mat, visually grounded on the authored terrace.
     g.fillStyle(0x674734, 0.45).fillEllipse(440, 461, 230, 19);
