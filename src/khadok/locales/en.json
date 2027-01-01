@@ -647,5 +647,9 @@
   "arenaPerfectGuard": "Perfect guard! Counter with a paw!",
   "arenaJump": "Jump · ↑ / W",
   "arenaYield": "Lady Don: Enough, Mimo. You win. Let me catch my breath!",
-  "arenaRespect": "Lady Don: All that courage for a chicken? Come here, you little rascal."
+  "arenaRespect": "Lady Don: All that courage for a chicken? Come here, you little rascal.",
+  "rotateTitle": "Rotate for the full game",
+  "rotateBody": "Mimo’s neighbourhood is wide. Turn your phone sideways for the full view — or keep playing in portrait with the control deck.",
+  "rotatePortrait": "Play in portrait",
+  "fullscreen": "Fullscreen"
 }

@@ -364,6 +364,7 @@ test('mobile portrait and landscape have real touch targets, swipe and safe orie
     });
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect.poll(async () => (await read(page)).lane).toBe(0);
+    await page.evaluate(() => document.exitFullscreen().catch(() => {}));
     await page.setViewportSize({ width: 915, height: 412 });
     await expect(page.getByRole('heading', { name: 'Paused', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Resume', exact: true }).tap();

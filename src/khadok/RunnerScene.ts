@@ -54,6 +54,7 @@ import n1 from './art/runner-rain-v3.webp';
 import n2 from './art/runner-night-v3.webp';
 import n3 from './art/runner-night-3-v2.webp';
 import './runner.css';
+import { installBackGuard } from './stage';
 const plates = [d0, d1, d2, d3, n0, n1, n2, n3, harbour];
 type Action = 'left' | 'right' | 'jump' | 'duck' | 'echo' | 'pounce' | 'punch' | 'vanish' | 'kick';
 const shortLabels = {
@@ -307,7 +308,12 @@ export class RunnerScene extends Phaser.Scene {
     window.addEventListener('pointermove', steer);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', cancel);
+    const removeBackGuard = installBackGuard(
+      () => this.modal,
+      () => this.pause(),
+    );
     this.events.once('shutdown', () => {
+      removeBackGuard();
       this.save();
       this.root.remove();
       this.music.destroy();
@@ -1840,6 +1846,16 @@ export class RunnerScene extends Phaser.Scene {
     if (content) card.append(content);
     const nav = document.createElement('nav');
     for (const a of actions) nav.append(this.button(a.label, a.run));
+    if (title === t('paused')) {
+      const mute = this.button(t(settings.muted ? 'unmute' : 'mute'), () => {
+        settings.toggleMute();
+        mute.textContent = t(settings.muted ? 'unmute' : 'mute');
+        mute.setAttribute('aria-pressed', String(settings.muted));
+      });
+      mute.className = 'khadok-pause-mute';
+      mute.setAttribute('aria-pressed', String(settings.muted));
+      nav.append(mute);
+    }
     card.append(nav);
     overlay.append(card);
     this.root.append(overlay);

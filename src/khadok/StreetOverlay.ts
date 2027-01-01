@@ -9,6 +9,7 @@ import { chapterPreferences } from './preferences';
 import type { RhythmPhase } from './RhythmLesson';
 import {khadokProgress} from './progress';
 import {getDifficulty} from './difficulty';
+import {installBackGuard} from './stage';
 
 type TouchIntent = 'left' | 'right' | 'jump';
 
@@ -134,13 +135,23 @@ export class StreetOverlay {
 
     this.touch.className = 'khadok-touch';
     this.touch.setAttribute('aria-label', t('movement'));
-    this.touch.append(
+    // Thumb clusters: direction under the left thumb, jump cluster under the
+    // right. Diagonal jumps stay (single-thumb diagonal is a real feature;
+    // chord input via the pointer map also works).
+    const leftCluster = document.createElement('div');
+    leftCluster.className = 'khadok-touch-cluster khadok-touch-left';
+    leftCluster.append(
       this.touchButton('←', t('left'), 'left'),
       this.touchButton('→', t('right'), 'right'),
+    );
+    const rightCluster = document.createElement('div');
+    rightCluster.className = 'khadok-touch-cluster khadok-touch-right';
+    rightCluster.append(
       this.touchButton('↖', t('jumpLeft'), 'left', 'jump'),
       this.touchButton('↑', t('jump'), 'jump'),
       this.touchButton('↗', t('jumpRight'), 'right', 'jump'),
     );
+    this.touch.append(leftCluster, rightCluster);
 
     this.panel.className = 'khadok-panel';
     this.panel.setAttribute('role', 'dialog');
@@ -190,6 +201,13 @@ export class StreetOverlay {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && !leaving) interrupt();
     }, options);
+    // Android/browser Back pauses instead of exiting the game; a second
+    // Back while paused leaves normally.
+    const removeBackGuard = installBackGuard(
+      () => !this.panel.hidden,
+      () => interrupt(),
+    );
+    this.lifecycle.signal.addEventListener('abort', removeBackGuard);
     this.updateLives(3);this.updateCampaignStats();
   }
 
@@ -572,6 +590,22 @@ export class StreetOverlay {
     const choices = document.createElement('div');
     choices.className = 'khadok-actions';
     choices.append(...actions.map(button));
+    if (title === t('paused')) {
+      // Mute must be one tap from pause, not buried in Settings.
+      const mute = document.createElement('button');
+      mute.type = 'button';
+      mute.className = 'khadok-pause-mute';
+      const syncMute = () => {
+        mute.textContent = t(settings.muted ? 'unmute' : 'mute');
+        mute.setAttribute('aria-pressed', String(settings.muted));
+      };
+      mute.addEventListener('click', () => {
+        settings.toggleMute();
+        syncMute();
+      });
+      syncMute();
+      choices.append(mute);
+    }
     if (this.exitAction)
       choices.append(button({ label: t('exitChallenge'), run: this.exitAction }));
     (card.querySelector('.khadok-encounter-copy') ?? card).append(choices);

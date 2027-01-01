@@ -34,7 +34,8 @@ test('mobile chalk board has clear targets, touch-sized cells and safe portrait/
  try{await enter(page);await right(page,318);await page.keyboard.press('e');
  await fs.mkdir('docs/khadok/homely-qa',{recursive:true});
  for(const [name,viewport]of [['portrait',{width:412,height:839}],['landscape',{width:915,height:412}]]as const){
- await page.setViewportSize(viewport);await page.screenshot({path:`docs/khadok/homely-qa/${name}-hopscotch.png`});
+ await page.evaluate(() => document.exitFullscreen().catch(() => {}));
+    await page.setViewportSize(viewport);await page.screenshot({path:`docs/khadok/homely-qa/${name}-hopscotch.png`});
  const buttons=page.locator('.khadok-hopscotch-cells button');await expect(buttons).toHaveCount(6);
  for(const button of await buttons.all())expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);

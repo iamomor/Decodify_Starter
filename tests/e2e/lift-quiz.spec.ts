@@ -248,6 +248,7 @@ test('mobile portrait and landscape quiz stays compact and supports touch answer
       { width: 412, height: 839 },
       { width: 915, height: 412 },
     ]) {
+      await page.evaluate(() => document.exitFullscreen().catch(() => {}));
       await page.setViewportSize(size);
       const box = await page.locator('.khadok-lift-quiz').boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(0);

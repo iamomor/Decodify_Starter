@@ -26,7 +26,7 @@ test('Khadok lobby uses Echo Meow, sorts parcels and saves the stamp', async ({ 
     (window.__DECODIFY__!.scene.getScene('KhadokLobby') as GameScene).player.x)).toBe(pausedAt);
   expect(await page.evaluate(() =>
     (window.__DECODIFY__!.scene.getScene('KhadokLobby') as GameScene & { streetAudio: { state: string } }).streetAudio.state)).toBe('paused');
-  await expect(page.getByRole('dialog', { name: 'Paused' }).getByRole('button')).toHaveCount(4);
+  await expect(page.getByRole('dialog', { name: 'Paused' }).getByRole('button')).toHaveCount(5);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('slider')).toHaveCount(3);
   await page.getByRole('button', { name: 'Back to pause' }).click();

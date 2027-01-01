@@ -162,6 +162,7 @@ test('portrait touch targets and swipe steering survive rotation without a secon
       );
     });
     expect((await frame(page)).lane).toBe(0);
+    await page.evaluate(() => document.exitFullscreen().catch(() => {}));
     await page.setViewportSize({ width: 915, height: 412 });
     await page.waitForTimeout(600);
     await page.getByRole('button', { name: 'Resume', exact: true }).click();

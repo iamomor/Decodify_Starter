@@ -6,7 +6,7 @@ async function enter(page:Page,checkpoint?:object){
   if(cp&&!sessionStorage.getItem('seed-production')){localStorage.setItem('khadok.lobby-checkpoint.v1',JSON.stringify(cp));sessionStorage.setItem('seed-production','1');}
  },checkpoint);
  await page.goto('/?renderer=canvas&lang=en');
- await expect(page.locator('.khadok-menu nav button')).toHaveCount(5);
+ await expect(page.locator('.khadok-menu nav button')).toHaveCount(6);
  await expect(page.getByRole('button',{name:/Development only/})).toHaveCount(0);
  await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Enter the lobby'}).click();
 }
@@ -89,7 +89,8 @@ test('touch cancellation, safe HUD bounds and orientation resize retain the same
  await page.waitForFunction(x=>(window.__DECODIFY__!.scene.getScene('KhadokLobby') as any).player.x<x-20,before);
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  for(const viewport of [{width:412,height:915},{width:915,height:412}]){
-  await page.setViewportSize(viewport);
+  await page.evaluate(() => document.exitFullscreen().catch(() => {}));
+    await page.setViewportSize(viewport);
   await expect.poll(()=>page.evaluate(()=>{const s=window.__DECODIFY__!.scene.getScene('KhadokLobby') as any;return s.cameras.main.width/s.cameras.main.zoom;})).toBe(960);
   expect(await page.evaluate(()=>[...document.querySelectorAll('.khadok-hud button,.khadok-hud p')].filter(x=>x.checkVisibility()).every(x=>{const b=x.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight;}))).toBe(true);
  }

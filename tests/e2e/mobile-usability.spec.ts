@@ -81,6 +81,12 @@ test('mobile first launch, chapter locks, app interruption and rotating back do 
   await tap(page, 'New Game');
   await tap(page, 'Skip opening');
   await targets(page, '.khadok-touch button', 5);
+  // Play tap engages fullscreen+landscape lock on coarse pointers; exit it
+  // so the emulated window can be resized like a manual rotation.
+  await expect
+    .poll(() => page.evaluate(() => Boolean(document.fullscreenElement)))
+    .toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
   await page.setViewportSize(landscape);
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await page.setViewportSize(portrait);
@@ -165,6 +171,7 @@ test('mobile swipe acts before release, stays single-step and cannot escape the 
   });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   expect(await lane()).toBe(1);
+  await page.evaluate(() => document.exitFullscreen().catch(() => {}));
   await page.setViewportSize(landscape);
   await tap(page, 'Settings');
   const settings = page.locator('.runner-card .khadok-settings');

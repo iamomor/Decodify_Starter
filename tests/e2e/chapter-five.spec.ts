@@ -227,6 +227,7 @@ test('mobile rotation safely pauses Vanish, touch resumes escape and settings ke
     await openKitchen(page, true);
     await expect(page.locator('.khadok-rotate-tip')).toBeVisible();
     await page.getByRole('button', { name: 'Vanish · V', exact: true }).first().tap();
+    await page.evaluate(() => document.exitFullscreen().catch(() => {}));
     await page.setViewportSize({ width: 915, height: 412 });
     await expect(page.getByRole('heading', { name: 'Paused', exact: true })).toBeVisible();
     const clock = await page.evaluate(

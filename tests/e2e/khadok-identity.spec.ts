@@ -4,7 +4,7 @@ import { startRhythm, rhythmTap } from './rhythm-driver';
 test('retired campaign URL opens five-option Khadok menu with exact credits', async ({ page }) => {
   await page.goto('/?campaign=decodify&renderer=canvas&lang=en');
   await expect(page).toHaveTitle('Journey of Mimo Tuktuki Khadok');
-  await expect(page.locator('.khadok-menu nav button')).toHaveCount(5);
+  await expect(page.locator('.khadok-menu nav button')).toHaveCount(6);
   expect(await page.evaluate(() => Object.keys(window.__DECODIFY__!.scene.keys))).not.toContain(
     'LevelSelect',
   );

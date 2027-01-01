@@ -48,6 +48,10 @@ const config: Phaser.Types.Core.GameConfig = {
 
 const game = new Phaser.Game(config);
 
+// The branded boot indicator covers bundle load; once Phaser exists the
+// title/menu takes over, so the black-screen gap is gone.
+document.getElementById('boot-loading')?.remove();
+
 declare global {
   interface Window {
     /** Exposed for Playwright and for poking at the game in devtools. */

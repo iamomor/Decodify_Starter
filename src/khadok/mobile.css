@@ -231,31 +231,9 @@
   }
 }
 @media (any-pointer: coarse) and (orientation: portrait) {
-  /* Extend the scene palette into the unused space without cropping the
-     16:9 platform world or changing the camera and collision coordinates. */
-  .khadok-interface::before,
-  .khadok-interface::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    inset-inline: 0;
-    height: max(0px, calc(50% - 28.125vw - 1px));
-    background:
-      linear-gradient(#10231ff0, #10231fbe),
-      var(--scene-art) center top / cover;
-    box-shadow: inset 0 -1px #f5c58588;
-  }
-  .khadok-interface::before {
-    top: 0;
-  }
-  .khadok-interface::after {
-    bottom: 0;
-    background:
-      linear-gradient(#10231fc9, #0d201dfc),
-      var(--scene-art) center bottom / cover;
-    box-shadow: inset 0 1px #f5c58588;
-  }
+  /* Portrait backdrop/deck geometry now comes from the stage rect
+     (--stage-y / --deck-top in stage.css), not from centring arithmetic
+     that assumed the canvas was exactly centred and width-bound. */
   .khadok-interface .khadok-touch button {
     width: clamp(44px, 14.6vw, 76px);
     height: clamp(48px, 7dvh, 70px);
@@ -304,11 +282,8 @@
   }
 }
 @media (any-pointer: coarse) and (orientation: landscape) and (min-width: 520px) {
-  /* Keep the floor above the dock, including phones with a gesture bar. */
-  #game:has(.khadok-interface) > canvas {
-    position: relative;
-    bottom: max(0px, calc(var(--edge-bottom) + 51px - 15dvh));
-  }
+  /* The canvas is the stage rect (stage.css); the old relative-shift hack
+     that cropped the canvas top on short landscape phones is gone. */
   /* Two movement keys, three actions and three jumps fit in one row. */
   .khadok-interface .khadok-skill-dock {
     left: calc(var(--edge-x) + 2 * clamp(44px, 8vw, 62px) + 12px);

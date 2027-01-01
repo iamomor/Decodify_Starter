@@ -47,7 +47,7 @@ test('validated legacy lobby save repairs launch, selection and Continue without
   ).toMatchObject({ chapterOneCleared: true });
 });
 
-test('lobby shares four-choice pause, HD Mimo, saved checkpoint and live language settings', async ({
+test('lobby shares five-choice pause (with mute), HD Mimo, saved checkpoint and live language settings', async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -71,7 +71,7 @@ test('lobby shares four-choice pause, HD Mimo, saved checkpoint and live languag
     }),
   ).toEqual([384, 240, 0.2]);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('button')).toHaveCount(4);
+  await expect(page.getByRole('dialog').getByRole('button')).toHaveCount(5);
   await expect(page.getByRole('slider')).toHaveCount(0);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('slider', { name: 'Ambience', exact: true }).fill('26');

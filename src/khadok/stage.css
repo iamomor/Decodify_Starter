@@ -1,0 +1,319 @@
+/*
+ * Stage-anchored layout (P0 mobile). Imported last from entry.ts; selectors
+ * are prefixed with html[data-orientation] so they win over the older
+ * viewport-anchored rules in khadok/definitive/mobile CSS and over lazily
+ * imported scene CSS, without !important except where Phaser inline styles
+ * must be overridden (canvas size/margin).
+ *
+ * Variables published by stage.ts:
+ *   --app-width/--app-height  visible viewport (visualViewport)
+ *   --stage-x/y/w/h           the 16:9 game rectangle
+ *   --deck-top                portrait control-deck top (= stage bottom)
+ */
+
+html,
+body {
+  height: 100vh;
+  height: 100svh;
+  height: var(--app-height, 100dvh);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: var(--app-width, 100vw);
+  height: 100vh;
+  height: 100svh;
+  height: var(--app-height, 100dvh);
+  overflow: hidden;
+}
+
+/* The canvas IS the stage rect. Phaser's FIT sizing/margins are inline
+   styles, hence !important. This replaces the old landscape canvas-shift
+   hack that cropped the top of the canvas on short phones. */
+#game > canvas {
+  position: absolute;
+  left: var(--stage-x, 0px);
+  top: var(--stage-y, 0px);
+  width: var(--stage-w, 100vw) !important;
+  height: var(--stage-h, 100dvh) !important;
+  margin: 0 !important;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Runner (Part Two) is authored full-bleed at the phone's own aspect; it
+   keeps the whole visible viewport, now measured with visualViewport so
+   browser chrome cannot crop its controls. BeachWalk canvas is inside
+   .cox-film and keeps its own inset:0 sizing. */
+html:has(.khadok-runner) #game > canvas {
+  left: 0;
+  top: 0;
+  width: var(--app-width, 100vw) !important;
+  height: var(--app-height, 100dvh) !important;
+}
+
+.khadok-interface,
+.khadok-runner,
+.khadok-menu,
+.khadok-loading,
+.khadok-handoff {
+  height: var(--app-height, 100dvh);
+  max-height: var(--app-height, 100dvh);
+}
+
+/* ---- HUD anchored to the stage, not the window ---- */
+html[data-orientation='landscape'] .khadok-interface .khadok-hud {
+  top: calc(var(--stage-y) + var(--edge-top));
+  left: calc(var(--stage-x) + var(--edge-x));
+  right: calc(var(--app-width) - var(--stage-x) - var(--stage-w) + var(--edge-x));
+  bottom: auto;
+}
+html[data-orientation='portrait'] .khadok-interface .khadok-hud {
+  top: var(--edge-top);
+  left: var(--edge-x);
+  right: var(--edge-x);
+  bottom: auto;
+}
+
+/* ---- Portrait: backdrop above the stage, solid control deck below ---- */
+html[data-orientation='portrait'] .khadok-interface::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-inline: 0;
+  top: 0;
+  height: var(--stage-y);
+  background:
+    linear-gradient(#10231ff0, #10231fbe),
+    var(--scene-art) center top / cover;
+}
+html[data-orientation='portrait'] .khadok-interface::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-inline: 0;
+  top: var(--deck-top);
+  bottom: 0;
+  height: auto;
+  background:
+    linear-gradient(#14302ae8, #0d201df8),
+    var(--scene-art) center bottom / cover;
+  border-top: 1px solid #f5c58588;
+  box-shadow: 0 -6px 24px #00000055;
+}
+/* Fine-pointer portrait windows keep the deck too: the stage model is the
+   same, only the touch clusters hide (existing any-pointer rule). */
+html[data-orientation='landscape'] .khadok-interface::before,
+html[data-orientation='landscape'] .khadok-interface::after {
+  content: none;
+}
+
+/* Caption/talk prompt sit directly under the stage in portrait, never at a
+   magic offset from the viewport bottom. */
+html[data-orientation='portrait'] .khadok-interface .khadok-street-feedback {
+  top: calc(var(--deck-top) + 10px);
+  bottom: auto;
+  left: var(--edge-x);
+  right: var(--edge-x);
+  max-height: calc(var(--app-height) - var(--deck-top) - 190px);
+  overflow: hidden;
+}
+html[data-orientation='landscape'] .khadok-interface .khadok-street-feedback {
+  bottom: calc(
+    var(--app-height) - var(--stage-y) - var(--stage-h) + var(--edge-bottom) + 66px
+  );
+}
+
+/* ---- Touch clusters: ◀▶ left thumb, jump cluster right thumb ---- */
+.khadok-touch-cluster {
+  display: flex;
+  gap: clamp(5px, 1.8vw, 12px);
+}
+@media (any-pointer: coarse) {
+  html .khadok-interface .khadok-touch {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  html[data-orientation='portrait'] .khadok-interface .khadok-touch {
+    inset: auto var(--edge-x) var(--edge-bottom);
+  }
+  html[data-orientation='landscape'] .khadok-interface .khadok-touch {
+    left: calc(var(--stage-x) + var(--edge-x));
+    right: calc(var(--app-width) - var(--stage-x) - var(--stage-w) + var(--edge-x));
+    bottom: calc(var(--app-height) - var(--stage-y) - var(--stage-h) + var(--edge-bottom));
+    top: auto;
+  }
+  html[data-orientation='portrait'] .khadok-interface .khadok-touch button {
+    width: clamp(48px, 15.5vw, 64px);
+    min-width: 48px;
+    height: 64px;
+    font-size: 1.5rem;
+  }
+  html[data-orientation='landscape'] .khadok-interface .khadok-touch button {
+    width: clamp(52px, 8vw, 64px);
+    min-width: 52px;
+    height: 56px;
+    font-size: 1.4rem;
+  }
+  /* Skill dock: a row inside the deck (portrait) / between the clusters
+     (landscape), always ≥48px targets. */
+  html[data-orientation='portrait'] .khadok-interface .khadok-skill-dock {
+    position: fixed;
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    left: var(--edge-x);
+    right: var(--edge-x);
+    bottom: calc(var(--edge-bottom) + 74px);
+    top: auto;
+  }
+  html[data-orientation='landscape'] .khadok-interface .khadok-skill-dock {
+    position: fixed;
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    left: calc(var(--stage-x) + var(--edge-x) + 2 * clamp(52px, 8vw, 64px) + 24px);
+    right: calc(
+      var(--app-width) - var(--stage-x) - var(--stage-w) + var(--edge-x) + 3 *
+        clamp(52px, 8vw, 64px) + 36px
+    );
+    bottom: calc(var(--app-height) - var(--stage-y) - var(--stage-h) + var(--edge-bottom));
+    top: auto;
+  }
+  html .khadok-interface .khadok-skill-dock button {
+    min-height: 52px;
+    min-width: 48px;
+  }
+}
+
+/* ---- Dialogs/menus can never exceed the visible viewport ---- */
+html .khadok-interface .khadok-panel {
+  padding: var(--edge-top) var(--edge-x) var(--edge-bottom);
+}
+html .khadok-interface .khadok-card {
+  width: min(34rem, calc(var(--app-width, 100vw) - 1.6rem));
+  max-width: calc(var(--app-width, 100vw) - 1.6rem);
+  max-height: calc(var(--app-height, 100dvh) - var(--edge-top) - var(--edge-bottom));
+  box-sizing: border-box;
+}
+html .khadok-lift-quiz {
+  max-width: calc(var(--app-width, 100vw) - 1.5rem);
+  max-height: calc(var(--app-height, 100dvh) - var(--edge-top) - var(--edge-bottom));
+}
+@media (max-width: 560px) {
+  /* Single-column menu on phones: no 512px column, no side-by-side squeeze. */
+  html .khadok-menu nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html .khadok-menu[data-section='home'] nav button:last-child {
+    grid-column: auto;
+  }
+  html .khadok-menu-content {
+    padding: 1rem;
+    width: 100%;
+  }
+  html .khadok-menu h1 {
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+  }
+  html .khadok-menu button {
+    min-height: 52px;
+  }
+}
+
+/* ---- Runner: contextual controls + chrome-safe anchoring ---- */
+html .khadok-runner .runner-controls {
+  bottom: calc(var(--edge-bottom) + 2px);
+}
+html .khadok-runner[data-stage='chase'] .runner-controls button[data-action='kick'],
+html .khadok-runner:is([data-stage='montage'], [data-stage='intro'], [data-stage='rescue'], [data-stage='ending'])
+  .runner-controls {
+  display: none;
+}
+@media (any-pointer: coarse) {
+  html .khadok-runner .runner-controls button {
+    min-height: 52px;
+    font-size: 0.8rem;
+  }
+  html[data-orientation='landscape'] .khadok-runner[data-stage='finale'] .runner-controls button {
+    min-height: 48px;
+  }
+}
+
+/* ---- Rotate gate ---- */
+.khadok-rotate-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 2rem;
+  text-align: center;
+  color: #fff2d8;
+  background: linear-gradient(#12281ff5, #0d201dfa);
+  font-family: 'Noto Sans Bengali', system-ui, sans-serif;
+}
+.khadok-rotate-gate h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.khadok-rotate-gate p {
+  margin: 0;
+  max-width: 32ch;
+  line-height: 1.6;
+}
+.khadok-rotate-gate button {
+  min-height: 52px;
+  padding: 0.7rem 1.4rem;
+  border: 1px solid #d9ba7c;
+  border-radius: 0.7rem;
+  background: #eed09a;
+  color: #14281f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.khadok-rotate-phone {
+  width: 44px;
+  height: 78px;
+  border: 3px solid #e6b977;
+  border-radius: 9px;
+  position: relative;
+}
+.khadok-rotate-phone::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: #e6b977;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .khadok-rotate-phone {
+    animation: khadok-rotate-hint 1.8s ease-in-out infinite;
+  }
+  @keyframes khadok-rotate-hint {
+    0%,
+    25% {
+      transform: rotate(0deg);
+    }
+    60%,
+    100% {
+      transform: rotate(90deg);
+    }
+  }
+}
