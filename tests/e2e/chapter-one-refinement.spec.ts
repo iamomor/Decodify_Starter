@@ -9,7 +9,7 @@ async function street(page: any) {
     Boolean((window.__DECODIFY__?.scene.getScene('Khadok') as any)?.player?.body.blocked.down),
   );
 }
-test('minimal HUD, five-choice pause (with mute) and real independent audio/settings persist without resuming', async ({
+test('minimal HUD, six-choice pause (with mute) and real independent audio/settings persist without resuming', async ({
   page,
 }) => {
   await street(page);
@@ -17,7 +17,7 @@ test('minimal HUD, five-choice pause (with mute) and real independent audio/sett
   await expect(page.getByRole('button', { name: 'Hint', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Move right' })).toBeHidden();
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('button')).toHaveCount(5);
+  await expect(page.getByRole('dialog').getByRole('button')).toHaveCount(6);
   await expect(page.getByRole('slider')).toHaveCount(0);
   const before = await page.evaluate(() => {
     const s = window.__DECODIFY__!.scene.getScene('Khadok') as any;

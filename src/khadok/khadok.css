@@ -106,6 +106,18 @@ body:has(.khadok-interface) { touch-action: auto; }
 .khadok-beat { padding: .55rem; border: 1px solid #b38662; border-radius: .4rem; }
 .khadok-beat[data-ready="true"] { background: #315d4f; color: #fffae7; border-color: #a2d0ad; }
 .khadok-panel .khadok-actions { margin-top: .7rem; }
+/* Step 3: tap-advance hint, hold-to-skip progress, pause recap. */
+.khadok-tap-hint { position: absolute; inset: auto 0 .45rem; text-align: center; font-size: .85rem; line-height: 1.5; opacity: .8; margin: 0; pointer-events: none; color: #ffe0a4; }
+.khadok-hold-skip { position: relative; overflow: hidden; }
+.khadok-hold-skip::after {
+  content: ''; position: absolute; inset: 0; background: #ffc98155;
+  transform: scaleX(0); transform-origin: left; pointer-events: none;
+}
+.khadok-hold-skip.khadok-holding::after { transform: scaleX(1); transition: transform .6s linear; }
+@media (prefers-reduced-motion: reduce) {
+  .khadok-hold-skip.khadok-holding::after { transition: none; }
+}
+.khadok-panel[data-recap="true"] .khadok-card p { line-height: 1.5; }
 .khadok-touch { display: none; }
 @media (any-pointer: coarse) {
   .khadok-touch {

@@ -710,5 +710,12 @@
   "rotateTitle": "Rotate for the full game",
   "rotateBody": "Mimo’s neighbourhood is wide. Turn your phone sideways for the full view — or keep playing in portrait with the control deck.",
   "rotatePortrait": "Play in portrait",
-  "fullscreen": "Fullscreen"
+  "fullscreen": "Fullscreen",
+  "tapAdvance": "Tap anywhere to continue",
+  "keyAdvance": "Press Space to continue",
+  "holdSkip": "Hold to skip ⏩",
+  "recap": "Recap",
+  "recapTitle": "Story so far",
+  "recapEmpty": "No story lines yet this session.",
+  "skippedRecap": "Skipped — read it anytime in Pause → Recap."
 }

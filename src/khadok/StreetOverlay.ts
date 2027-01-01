@@ -3,6 +3,17 @@ import { settings } from '@/systems/Settings';
 import { input } from '@/systems/InputManager';
 import { language, t, th } from './localization';
 import { hintMode, installHintModeTracking, onHintModeChange } from './inputHints';
+import {
+  RecapLog,
+  SKIP_HOLD_MS,
+  SKIP_MAX_ADVANCES,
+  dialogueAdvanceIndex,
+  hasExplicitSkip,
+  shouldAdvanceKey,
+  tapAdvanceAllowed,
+  type DialogueLabels,
+  type PanelShape,
+} from './dialogueAdvance';
 import { castPortraits, saifulExpressions } from './castAssets';
 import type { MarketSpeaker } from './marketDialogue';
 import { marketCoverBackground, marketElevation } from './artAssets';
@@ -88,6 +99,17 @@ export class StreetOverlay {
   private captionTime = 0;
   private ambientTarget?: string;
   private exitAction?: () => void;
+  // Step 3: current modal panel, for tap-advance / hold-skip / recap.
+  private currentPanel?: {
+    title: string;
+    lines: string[];
+    actions: Action[];
+    advanceIndex: number;
+    shownAt: number;
+  };
+  private readonly recapLog = new RecapLog();
+  private skipping = false;
+  private pauseArgs?: { title: string; lines: string[]; actions: Action[] };
   private readonly beatPips = document.createElement('span');
 
   constructor(
@@ -215,6 +237,7 @@ export class StreetOverlay {
     this.panel.setAttribute('role', 'dialog');
     this.panel.setAttribute('aria-modal', 'true');
     this.panel.hidden = true;
+    this.installDialogueAdvance();
     this.beat.className = 'khadok-beat';
     this.beat.setAttribute('role', 'status');
     this.beat.setAttribute('aria-atomic', 'true');
@@ -433,6 +456,8 @@ export class StreetOverlay {
     };
     resolve(this.currentCaption);
     for (const queued of this.captionQueue.pending) resolve(queued);
+    const tapHint = this.panel.querySelector('.khadok-tap-hint');
+    if (tapHint) tapHint.textContent = t(hintMode() === 'touch' ? 'tapAdvance' : 'keyAdvance');
     if (this.currentCaption)
       this.caption.replaceChildren(
         this.currentCaption.portrait ? this.portrait(this.currentCaption.portrait) : '',
@@ -833,6 +858,173 @@ export class StreetOverlay {
     return cast;
   }
 
+  private dialogueLabels(): DialogueLabels {
+    return {
+      advance: [
+        t('continue'),
+        t('nextLine'),
+        t('startChapter'),
+        t('returnStreet'),
+        t('partTwoContinue'),
+        t('lobbyStart'),
+        t('stairsNext'),
+        t('roofExplore'),
+      ],
+      blocked: [
+        t('retry'),
+        t('retryCheckpoint'),
+        t('resume'),
+        t('restart'),
+        t('menuReturn'),
+        t('back'),
+        t('settingsBack'),
+        t('backToPause'),
+        t('pauseSettings'),
+        t('hint'),
+      ],
+      excludedTitles: [t('paused'), t('settings'), t('outOfHearts'), t('loadError'), t('recapTitle')],
+      skip: [t('skip'), t('practiceSkip')],
+    };
+  }
+
+  /**
+   * Tap/click anywhere advances ONLY while a dialogue panel is active.
+   * The complete touch (down, up, click) is consumed on the panel so it
+   * can never reach movement/jump/talk/chip input underneath; the
+   * 250ms open-lock stops the opening tap chaining into an advance.
+   * Buttons/inputs inside the panel keep their own actions.
+   */
+  private installDialogueAdvance(): void {
+    const consume = (event: Event) => {
+      if (this.panel.hidden || !this.currentPanel || this.currentPanel.advanceIndex < 0) return;
+      if ((event.target as HTMLElement).closest('button, input, a, label')) return;
+      // stopPropagation only: preventDefault here would suppress the
+      // click that completes the tap. The panel covers the stage and
+      // touch controls are inert, so nothing underneath can react.
+      event.stopPropagation();
+    };
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend'] as const)
+      this.panel.addEventListener(type, consume);
+    this.panel.addEventListener('click', (event) => {
+      const panel = this.currentPanel;
+      if (this.panel.hidden || !panel || panel.advanceIndex < 0) return;
+      if ((event.target as HTMLElement).closest('button, input, a, label')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!tapAdvanceAllowed(panel.shownAt, performance.now())) return;
+      panel.actions[panel.advanceIndex].run();
+    });
+    this.panel.addEventListener('keydown', (event) => {
+      const panel = this.currentPanel;
+      if (this.panel.hidden || !panel || panel.advanceIndex < 0) return;
+      if (!shouldAdvanceKey(event)) return;
+      const target = event.target as HTMLElement;
+      const button = target.closest('button');
+      // Focused non-advance controls keep native Space/Enter activation.
+      if (button && button.dataset.dialogueAdvance !== 'true') return;
+      if (target.closest('input, a')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!tapAdvanceAllowed(panel.shownAt, performance.now())) return;
+      panel.actions[panel.advanceIndex].run();
+    });
+    this.panel.addEventListener('keyup', (event) => {
+      if (event.code !== 'Space') return;
+      const panel = this.currentPanel;
+      if (this.panel.hidden || !panel || panel.advanceIndex < 0) return;
+      const button = (event.target as HTMLElement).closest('button');
+      if (button && button.dataset.dialogueAdvance !== 'true') return;
+      // Swallow the release so it cannot activate a button or jump.
+      event.preventDefault();
+      event.stopPropagation();
+    });
+  }
+
+  /**
+   * Deliberate skip: advance through the remaining dialogue panels of
+   * this sequence, recording every skipped panel in the recap log.
+   * Stops at gameplay (panel closes), a non-dialogue panel (quiz,
+   * choice, pause), or the safety cap. Protected captions queued
+   * behind panels are untouched and resume as before.
+   */
+  private skipDialogue(): void {
+    if (this.skipping) return;
+    this.skipping = true;
+    let advanced = 0;
+    try {
+      while (
+        !this.panel.hidden &&
+        this.currentPanel &&
+        this.currentPanel.advanceIndex >= 0 &&
+        advanced < SKIP_MAX_ADVANCES
+      ) {
+        const panel = this.currentPanel;
+        advanced += 1;
+        panel.actions[panel.advanceIndex].run();
+        if (this.currentPanel === panel) break; // scene did not move on
+      }
+    } finally {
+      this.skipping = false;
+    }
+    if (advanced > 1 && this.panel.hidden) this.say(t('skippedRecap'));
+  }
+
+  private holdSkipButton(): HTMLButtonElement {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.className = 'khadok-hold-skip';
+    control.textContent = t('holdSkip');
+    control.setAttribute('aria-label', t('holdSkip'));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let held = false;
+    const cancel = () => {
+      if (timer) clearTimeout(timer);
+      timer = undefined;
+      control.classList.remove('khadok-holding');
+    };
+    control.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      held = false;
+      control.classList.add('khadok-holding');
+      timer = setTimeout(() => {
+        held = true;
+        cancel();
+        this.skipDialogue();
+      }, SKIP_HOLD_MS);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const)
+      control.addEventListener(type, (event) => {
+        event.stopPropagation();
+        cancel();
+      });
+    control.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      // Keyboard/screen-reader activation (detail 0) is deliberate by
+      // definition; a short pointer tap must never skip.
+      if (event.detail === 0 && !held) this.skipDialogue();
+      held = false;
+    });
+    return control;
+  }
+
+  /** Pause recap: every seen/skipped dialogue line this session. */
+  private showRecap(): void {
+    const lines = this.recapLog.displayLines();
+    this.panel.dataset.recap = 'true';
+    this.showPanel(t('recapTitle'), lines.length ? lines : [t('recapEmpty')], [
+      {
+        label: t('backToPause'),
+        run: () => {
+          if (this.pauseArgs)
+            this.showPanel(this.pauseArgs.title, this.pauseArgs.lines, this.pauseArgs.actions);
+        },
+      },
+    ]);
+  }
+
+
   showPanel(
     title: string,
     lines: string[],
@@ -891,7 +1083,30 @@ export class StreetOverlay {
     if (options?.content) card.append(options.content);
     const choices = document.createElement('div');
     choices.className = 'khadok-actions';
-    choices.append(...actions.map(button));
+    const shape: PanelShape = {
+      title,
+      lineCount: lines.length,
+      actionLabels: actions.map((action) => action.label),
+      hasContent: options?.content !== undefined,
+      hasVolume: options?.volume !== undefined,
+      hasBeat: options?.beat !== undefined,
+    };
+    const labels = this.dialogueLabels();
+    const advanceIndex = dialogueAdvanceIndex(shape, labels);
+    this.currentPanel = { title, lines, actions, advanceIndex, shownAt: performance.now() };
+    if (advanceIndex >= 0) this.recapLog.record(title, lines, this.skipping);
+    if (title === t('paused')) this.pauseArgs = { title, lines, actions };
+    const actionButtons = actions.map(button);
+    if (advanceIndex >= 0 && actionButtons[advanceIndex])
+      actionButtons[advanceIndex].dataset.dialogueAdvance = 'true';
+    choices.append(...actionButtons);
+    let tapHint: HTMLParagraphElement | undefined;
+    if (advanceIndex >= 0) {
+      tapHint = document.createElement('p');
+      tapHint.className = 'khadok-tap-hint';
+      tapHint.textContent = t(hintMode() === 'touch' ? 'tapAdvance' : 'keyAdvance');
+      if (!hasExplicitSkip(shape, labels)) choices.append(this.holdSkipButton());
+    }
     if (title === t('paused')) {
       // Mute must be one tap from pause, not buried in Settings.
       const mute = document.createElement('button');
@@ -907,6 +1122,12 @@ export class StreetOverlay {
       });
       syncMute();
       choices.append(mute);
+      const recap = document.createElement('button');
+      recap.type = 'button';
+      recap.className = 'khadok-pause-recap';
+      recap.textContent = t('recap');
+      recap.addEventListener('click', () => this.showRecap());
+      choices.append(recap);
     }
     if (this.exitAction)
       choices.append(button({ label: t('exitChallenge'), run: this.exitAction }));
@@ -919,6 +1140,9 @@ export class StreetOverlay {
     if (options?.reward) this.panel.dataset.reward = 'true';
     this.panel.toggleAttribute('data-rhythm', Boolean(options?.beat));
     this.panel.replaceChildren(card);
+    // Hint sits on the backdrop below the card: dialogue guidance
+    // without changing card geometry or adding a text surface.
+    if (tapHint) this.panel.append(tapHint);
     this.panel.hidden = false;
     this.applyTextSurfaces();
     card.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true});
@@ -1021,6 +1245,8 @@ export class StreetOverlay {
 
   hidePanel(canvas: HTMLCanvasElement): void {
     this.exitAction = undefined;
+    this.currentPanel = undefined;
+    delete this.panel.dataset.recap;
     this.panel.hidden = true;
     this.hud.inert = this.touch.inert = this.talkPrompt.inert = false;
     this.applyTextSurfaces();
