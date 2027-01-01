@@ -27,6 +27,7 @@ test('denied fullscreen shows the rotate gate once and the portrait escape start
   });
   await page.goto(url);
   await tap(page, 'New Game');
+  await tap(page, 'Play Chapter 1');
   const gate = page.getByRole('dialog', { name: 'Rotate for the full game' });
   await expect(gate).toBeVisible();
   await tap(page, 'Play in portrait');
@@ -45,6 +46,7 @@ test('unsupported fullscreen (no API) also gates, and rotating dismisses it', as
   });
   await page.goto(url);
   await tap(page, 'New Game');
+  await tap(page, 'Play Chapter 1');
   const gate = page.getByRole('dialog', { name: 'Rotate for the full game' });
   await expect(gate).toBeVisible();
   await page.setViewportSize({ width: 844, height: 390 });
@@ -62,6 +64,7 @@ test('Back pauses, resume re-arms Back, and return to menu leaves no stale guard
   });
   await page.goto(url);
   await tap(page, 'New Game');
+  await tap(page, 'Play Chapter 1');
   await tap(page, 'Play in portrait');
   await tap(page, 'Skip opening');
   await expect(page.locator('.khadok-touch button')).toHaveCount(5);

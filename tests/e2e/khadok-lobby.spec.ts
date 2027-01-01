@@ -12,7 +12,7 @@ test('Khadok lobby uses Echo Meow, sorts parcels and saves the stamp', async ({ 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/?renderer=canvas&lang=en');
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Chapter 2', exact: true }).click();
   await page.getByRole('button', { name: 'Enter the lobby' }).click();
   await press('p');
@@ -102,7 +102,7 @@ test('Khadok lobby uses Echo Meow, sorts parcels and saves the stamp', async ({ 
   await walk(1140);
   await press('e');
   await page.reload();
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Chapter 2', exact: true }).click();
   await page.getByRole('button', { name: 'Enter the lobby' }).click();
   await expect(page.getByText('Carry Tea to the ● shelf. Press E to place it.')).toBeVisible();
@@ -164,7 +164,7 @@ test('Bangla lobby supports touch movement, pause settings and puzzle reset on m
       version: 1, chapterOneCleared: true, bestFish: 0, story: { helpedLocalCat: false },
     })));
     await page.goto('/?renderer=canvas');
-    await page.getByRole('button', { name: 'অধ্যায় নির্বাচন', exact: true }).tap();
+    await page.getByRole('button', { name: 'নতুন যাত্রা', exact: true }).tap();
     await page.getByRole('button', { name: 'দ্বিতীয় অধ্যায় খেলো' }).tap();
     await page.getByRole('button', { name: 'লবিতে ঢোকো' }).tap();
     const right = page.getByRole('button', { name: 'ডানে যাও', exact: true });

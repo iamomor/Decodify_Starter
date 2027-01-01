@@ -234,14 +234,14 @@ test('Part II remains earned; montage uses authored animated shots and skip ente
   page,
 }) => {
   await page.goto(url);
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play Part II', exact: true })).toBeDisabled();
   await page.evaluate(
     (base) => localStorage.setItem('khadok.progress.v1', JSON.stringify(base)),
     earned,
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Part II', exact: true }).click();
   await expect(page.locator('.khadok-runner')).toHaveAttribute('data-stage', 'montage');
   expect(

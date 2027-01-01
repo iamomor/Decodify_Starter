@@ -37,7 +37,7 @@ test('Chapter 3 is gated by Pounce and has no development-only player menu entry
   page,
 }) => {
   await page.goto(chapterUrl);
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play Chapter 3' })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Development/ })).toHaveCount(0);
 });
@@ -210,7 +210,7 @@ test('failed Chapter 3 artwork offers a retry that stays in the earned chapter',
   );
   await page.route('**/*stairs-wall*', (r) => r.abort());
   await page.goto(chapterUrl);
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Chapter 3' }).click();
   await page.getByRole('button', { name: 'Try again', exact: true }).waitFor();
   await page.unroute('**/*stairs-wall*');

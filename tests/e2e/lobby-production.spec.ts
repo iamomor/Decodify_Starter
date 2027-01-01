@@ -74,7 +74,7 @@ test('lobby rendering has stable architecture, scale and occlusion, and restores
  await move(page,620);expect(await page.evaluate(()=>(window.__DECODIFY__!.scene.getScene('KhadokLobby') as any).chamber.x)).toBe(0);
  await press(page,'p');await page.getByRole('button',{name:'Return to main menu'}).click();
  expect(await page.evaluate(()=>[window.__DECODIFY__!.canvas.width,window.__DECODIFY__!.canvas.height])).toEqual([960,540]);
- await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:'Skip opening'}).click();
+ await page.getByRole('button',{name:'New Game',exact:true}).click();await page.getByRole('button',{name:/Play Chapter 1|Start over/}).click();await page.getByRole('button',{name:'Skip opening'}).click();
  expect(await page.evaluate(()=>(window.__DECODIFY__!.scene.getScene('Khadok') as any).cameras.main.zoom)).toBe(1);
 });
 

@@ -3,6 +3,7 @@ import { rhythmTap } from './rhythm-driver';
 async function street(page: any) {
   await page.goto('/?renderer=canvas&lang=en');
   await page.getByRole('button', { name: 'New Game', exact: true }).click();
+  await page.getByRole('button', { name: 'Play Chapter 1', exact: true }).click();
   await page.getByRole('button', { name: 'Skip opening' }).click();
   await page.waitForFunction(() =>
     Boolean((window.__DECODIFY__?.scene.getScene('Khadok') as any)?.player?.body.blocked.down),
@@ -107,7 +108,9 @@ test('minimal HUD, five-choice pause (with mute) and real independent audio/sett
     (window.__DECODIFY__!.scene.getScene('Khadok') as any).player.body.reset(2650, 432),
   );
   await expect(page.getByRole('button', { name: 'E Talk to Saiful' })).toBeVisible();
-  await expect(page.locator('.khadok-caption')).toBeHidden();
+  // Step 1 policy: prompt + protected caption may show (2 surfaces max);
+  // the objective chip yields instead of stacking a third surface.
+  await expect(page.locator('.khadok-interface')).toHaveAttribute('data-text-surfaces', /^(1|2)$/);
   await page.keyboard.press('p');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Master mute · On' }).click();

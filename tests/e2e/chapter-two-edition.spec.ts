@@ -5,7 +5,7 @@ test('production preview query cannot bypass the earned Chapter 2 gate', async (
   await expect(
     page.getByRole('button', { name: 'Development only: preview Chapter 2' }),
   ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Clear Chapter 1 to open Chapter 2' }),
   ).toBeDisabled();
@@ -30,7 +30,7 @@ test('validated legacy lobby save repairs launch, selection and Continue without
       );
   });
   await page.goto('/?renderer=canvas&lang=en');
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Chapter 2', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible();
   await page.getByRole('button', { name: 'Enter the lobby' }).click();

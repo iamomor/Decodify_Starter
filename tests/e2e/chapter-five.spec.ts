@@ -99,7 +99,7 @@ test('Chapter 5 is earned only after the lift and direct handoff initializes one
   page,
 }) => {
   await page.goto(kitchenUrl);
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play Chapter 5', exact: true })).toBeDisabled();
   await page.evaluate(
     (base) =>

@@ -317,3 +317,43 @@ html .khadok-runner:is([data-stage='montage'], [data-stage='intro'], [data-stage
     }
   }
 }
+
+/* Dialogue simplification Step 1: text-surface visibility is decided
+   ONLY by textSurfaceVisibility() in textSurface.ts and applied to the
+   DOM by StreetOverlay.applyTextSurfaces(). CSS styles the chip and
+   accessibility helpers; it never hides/shows a dialogue-related
+   surface on its own. */
+.khadok-objective-chip {
+  display: block;
+  max-width: 100%;
+  min-height: 44px;
+  margin: .22rem 0;
+  padding: .35rem .6rem;
+  border: 1px solid var(--khadok-edge, #e6b97766);
+  border-radius: 999px;
+  background: #101f1bd9;
+  color: var(--khadok-paper, #fff4db);
+  font-size: .88rem;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.khadok-objective-chip[hidden] { display: none; }
+.khadok-objective-chip[data-expandable="true"] { cursor: pointer; }
+.khadok-objective-chip[data-expandable="false"] { cursor: default; }
+.khadok-objective-chip:focus-visible {
+  outline: 3px solid var(--khadok-edge, #e6b977);
+  outline-offset: 2px;
+}
+.khadok-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}

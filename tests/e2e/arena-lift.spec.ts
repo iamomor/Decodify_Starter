@@ -36,7 +36,7 @@ async function seed(page: Page, lift?: object, stairs?: object) {
 }
 async function enterLift(page: Page) {
   await page.goto(url);
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Chapter 4', exact: true }).click();
 }
 async function liftState(page: Page) {
@@ -80,7 +80,7 @@ async function walk(page: Page, target: number) {
 
 test('Chapter 4 is gated by a real Shaon victory, not a legacy ribbon alone', async ({ page }) => {
   await page.goto(url);
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play Chapter 4', exact: true })).toBeDisabled();
 });
 test('saved zero-heart lift checkpoints retain retry and migrate safely into the quiz ride', async ({

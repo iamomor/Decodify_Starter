@@ -246,16 +246,16 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
         else show('chapters');
       });
       resume.disabled = !checkpoint && !khadokProgress.echoMeow;
+      // Single journey entry: this button opens chapter select (resume /
+      // start over / play chapter / locked chapters) in every save state.
+      // A separate Chapters button duplicated this exact output.
       const newGame = button(t('newGame'), () => {
-        if (checkpoint) {
-          show('chapters');
-          setStatus(t('startOverPrompt'));
-        } else void launch();
+        show('chapters');
+        if (checkpoint) setStatus(t('startOverPrompt'));
       });
       actions.append(
         newGame,
         resume,
-        button(t('chapters'), () => show('chapters')),
         button(t('settings'), () => show('settings')),
         button(t('credits'), () => show('credits')),
         button(t('fullscreen'), () => {

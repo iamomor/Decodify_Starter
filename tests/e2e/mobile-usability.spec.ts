@@ -75,10 +75,11 @@ test('mobile first launch, chapter locks, app interruption and rotating back do 
   page,
 }) => {
   await page.goto(url);
-  await tap(page, 'Chapters');
+  await tap(page, 'New Game');
   await expect(page.locator('[data-locked=true]:disabled')).toHaveCount(5);
   await page.locator('.khadok-menu nav button').last().tap();
   await tap(page, 'New Game');
+  await tap(page, 'Play Chapter 1');
   await tap(page, 'Skip opening');
   await targets(page, '.khadok-touch button', 5);
   // Play tap engages fullscreen+landscape lock on coarse pointers; exit it

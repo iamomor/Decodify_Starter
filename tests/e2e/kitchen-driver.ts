@@ -58,7 +58,7 @@ export async function openKitchen(page: Page, continueSave = false) {
   await page.goto(kitchenUrl);
   if (continueSave) await page.getByRole('button', { name: 'Continue', exact: true }).click();
   else {
-    await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+    await page.getByRole('button', { name: 'New Game', exact: true }).click();
     await page.getByRole('button', { name: 'Play Chapter 5', exact: true }).click();
   }
   await page.waitForFunction(() =>

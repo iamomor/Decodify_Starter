@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { startRhythm, rhythmTap } from './rhythm-driver';
 
-test('retired campaign URL opens five-option Khadok menu with exact credits', async ({ page }) => {
+test('retired campaign URL opens Khadok menu with exact credits', async ({ page }) => {
   await page.goto('/?campaign=decodify&renderer=canvas&lang=en');
   await expect(page).toHaveTitle('Journey of Mimo Tuktuki Khadok');
-  await expect(page.locator('.khadok-menu nav button')).toHaveCount(6);
+  await expect(page.locator('.khadok-menu nav button')).toHaveCount(5);
   expect(await page.evaluate(() => Object.keys(window.__DECODIFY__!.scene.keys))).not.toContain(
     'LevelSelect',
   );
@@ -91,7 +91,7 @@ test('a fresh campaign locks all later chapters; earned progress opens only its 
   page,
 }) => {
   await page.goto('/?renderer=canvas&lang=en');
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await expect(page.locator('button[data-locked="true"]')).toHaveCount(5);
   for (const button of await page.locator('button[data-locked="true"]').all())
     await expect(button).toBeDisabled();
@@ -103,7 +103,7 @@ test('a fresh campaign locks all later chapters; earned progress opens only its 
     ),
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await expect(page.locator('button[data-locked="true"]')).toHaveCount(4);
   await expect(page.getByRole('button', { name: 'Play Chapter 2', exact: true })).toBeEnabled();
   const rewards = [
@@ -118,7 +118,7 @@ test('a fresh campaign locks all later chapters; earned progress opens only its 
       localStorage.setItem('khadok.progress.v1', JSON.stringify({ ...p, ...reward }));
     }, rewards[i]);
     await page.reload();
-    await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+    await page.getByRole('button', { name: 'New Game', exact: true }).click();
     await expect(page.locator('button[data-locked="true"]')).toHaveCount(3 - i);
   }
 });

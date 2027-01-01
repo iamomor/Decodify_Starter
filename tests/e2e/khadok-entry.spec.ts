@@ -6,6 +6,7 @@ test('the keyboard opens Khadok through its separate campaign entry', async ({ p
   const entry = page.getByRole('button', { name: 'New Game' });
   await entry.focus();
   await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Play Chapter 1', exact: true }).click();
   await page.waitForFunction(() => window.__DECODIFY__?.scene.isActive('Khadok'));
   const state = await page.evaluate(() => {
     const manager = window.__DECODIFY__!.scene;
@@ -46,6 +47,7 @@ test('Bangla loader is visible during a failed chapter fetch and offers retry', 
   });
   await page.goto('/?renderer=canvas');
   await page.getByRole('button', { name: 'নতুন যাত্রা' }).click();
+  await page.getByRole('button', { name: 'প্রথম অধ্যায় খেলো' }).click();
   await expect(page.getByRole('progressbar', { name: /এলাকার গন্ধ/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'আবার চেষ্টা করো' })).toBeVisible();
   expect(failed).toBe(true);

@@ -14,7 +14,7 @@ async function enter(page: Page, unlocked: boolean, practice = false, practiceHi
     }));
   }, { unlocked, practice, practiceHits });
   await page.goto('/?' + (process.env.DECODIFY_E2E_CANVAS === '1' ? 'renderer=canvas&' : '') + 'lang=en');
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Chapter 2', exact: true }).click();
   await page.getByRole('button', { name: 'Enter the lobby' }).click();
   await page.waitForFunction(() => Boolean(
@@ -67,7 +67,7 @@ test('Pounce moves responsively, rejects repeats, freezes while paused and resum
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('khadok.lobby-checkpoint.v1')!));
   expect(saved.pounceCooldown).toBeGreaterThan(0);
   await page.reload();
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Chapter 2', exact: true }).click();
   // The restored cooldown is visible before gameplay ticks resume.
   await expect(page.getByRole('button', { name: 'Enter the lobby' })).toBeVisible();

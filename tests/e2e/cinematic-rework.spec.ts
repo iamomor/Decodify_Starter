@@ -220,7 +220,7 @@ test('Part II chapter selection recovers a failed deployed runner chunk without 
   );
   await page.route('**/assets/RunnerScene-*.js', (route) => route.abort());
   await page.goto(kitchenUrl);
-  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await page.getByRole('button', { name: 'New Game', exact: true }).click();
   await page.getByRole('button', { name: 'Play Part II', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.unroute('**/assets/RunnerScene-*.js');
