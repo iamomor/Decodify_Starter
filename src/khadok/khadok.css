@@ -117,6 +117,11 @@ body:has(.khadok-interface) { touch-action: auto; }
 @media (prefers-reduced-motion: reduce) {
   .khadok-hold-skip.khadok-holding::after { transition: none; }
 }
+/* In-app reduced-effects setting (panel data-motion=false) also
+   disables the hold progress animation, not only the OS setting. */
+.khadok-panel[data-motion='false'] .khadok-hold-skip.khadok-holding::after {
+  transition: none;
+}
 .khadok-panel[data-recap="true"] .khadok-card p { line-height: 1.5; }
 .khadok-touch { display: none; }
 @media (any-pointer: coarse) {

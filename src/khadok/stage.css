@@ -462,3 +462,50 @@ html[data-orientation='landscape'][data-input='coarse']
     padding: 0.35rem 0.7rem;
   }
 }
+
+/* Panel regression fix (owner screenshots 2027-01-02): scene CSS anchors
+   .khadok-street-feedback from the TOP (lift quiz-ride top:4rem, kitchen
+   top:5-7.5rem, boss top:4.5rem) while the landscape stage rule above
+   anchors it from the BOTTOM with higher specificity. With both top and
+   bottom set, the grid stretched to ~85% of the screen and the cream
+   caption bubble stretched with it, hiding characters and the fight.
+   The feedback stack is now permanently content-sized: height fits its
+   children, children never stretch, and a long line scrolls inside a
+   capped bubble instead of growing over the scene. */
+html .khadok-interface .khadok-street-feedback {
+  height: fit-content;
+  max-height: min(38dvh, calc(var(--app-height, 100dvh) - var(--edge-top) - var(--edge-bottom)));
+  align-content: start;
+  align-items: start;
+}
+html .khadok-interface .khadok-street-feedback > .khadok-caption,
+html .khadok-interface .khadok-street-feedback > .khadok-talk-prompt {
+  align-self: start;
+  height: fit-content;
+  max-height: min(32dvh, 12rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Dialogue/panel cards are content-sized too: height fits text+buttons,
+   capped with internal scroll only for genuinely long content (recap,
+   settings). Never an empty expanse over the scene. */
+html .khadok-interface .khadok-panel .khadok-card {
+  height: fit-content;
+  align-self: center;
+}
+html .khadok-interface .khadok-panel:not([data-recap='true']) .khadok-card:not(:has(> .khadok-settings)) {
+  max-height: min(72dvh, calc(var(--app-height, 100dvh) - var(--edge-top) - var(--edge-bottom)));
+}
+/* Smooth panel/caption motion, no layout jump; reduced-motion opts out. */
+@media (prefers-reduced-motion: no-preference) {
+  html .khadok-interface .khadok-panel[data-motion='true'] .khadok-card {
+    animation: khadok-card-in 200ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
+  }
+  html .khadok-interface .khadok-caption {
+    transition: opacity 160ms ease-out, transform 160ms ease-out;
+  }
+  @keyframes khadok-card-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}

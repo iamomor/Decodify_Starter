@@ -114,6 +114,11 @@ test('automatic plane ride boards both cats, ignores lane input, lands safely an
   await page.waitForFunction(
     () => !!(window.__DECODIFY__?.scene.getScene('KhadokPartTwo') as any)?.model?.state.takeoff,
   );
+  // Deterministic boarding evidence: the plane is centred on the two
+  // cats (RunnerScene positions it at their midpoint), so assert that
+  // relationship — not distance from screen centre, which depends on
+  // when the poll happens to sample the lane interpolation (the old
+  // assertion raced the animation and failed on main too).
   const before = await page.evaluate(() => {
     const s = window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any;
     return {
@@ -121,13 +126,16 @@ test('automatic plane ride boards both cats, ignores lane input, lands safely an
       plane: s.plane.texture.key,
       visible: s.plane.visible,
       planeX: s.plane.x,
-      width: s.scale.gameSize.width,
+      catsMidX: (s.mimo.x + s.tuki.x) / 2,
+      takeoffAge: s.model.state.elapsed - s.model.state.takeoff,
     };
   });
   expect(before.plane).toBe('runner.plane');
   expect(before.visible).toBe(true);
-  expect(Math.abs(before.planeX - before.width / 2)).toBeGreaterThan(before.width * 0.1);
+  expect(Math.abs(before.planeX - before.catsMidX)).toBeLessThan(2);
+  expect(before.takeoffAge).toBeGreaterThanOrEqual(0);
   await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
   expect(
     await page.evaluate(
       () => (window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any).model.state.lane,

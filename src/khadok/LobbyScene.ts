@@ -689,13 +689,14 @@ export class LobbyScene extends GameScene {
         [
           {
             label: t('continue'),
+            kind: 'advance',
             run: () => {
               this.closePanel();
               this.objective();
             },
           },
         ],
-        { portrait: portraits.keeper[2] },
+        { portrait: portraits.keeper[2], kind: 'dialogue' },
       );
       return;
     }
@@ -736,11 +737,19 @@ export class LobbyScene extends GameScene {
       [
         {
           label: t(index === 0 ? 'nextLine' : 'lobbyStart'),
+          kind: 'advance',
           run: () => (index === 0 ? this.opening(1) : this.closePanel()),
         },
-        { label: t('skip'), run: () => this.closePanel() },
+        { label: t('skip'), kind: 'skip', run: () => this.closePanel() },
       ],
-      { portrait: index === 0 ? keeperWelcome : iftiWelcome },
+      {
+        portrait: index === 0 ? keeperWelcome : iftiWelcome,
+        kind: 'dialogue',
+        skipStory:
+          index === 0
+            ? [{ title: t('chapterTwo'), lines: [t('lobbyOpeningTwo')] }]
+            : undefined,
+      },
     );
   }
 
@@ -750,10 +759,10 @@ export class LobbyScene extends GameScene {
       t('chapterTwo'),
       [t(resumed ? 'lobbyResume' : 'lobbyIntro'), t('lobbyOpeningThought')],
       [
-        { label: t('lobbyStart'), run: () => this.closePanel() },
-        { label: t('lobbyReplayIntro'), run: () => this.opening(0) },
+        { label: t('lobbyStart'), kind: 'advance', run: () => this.closePanel() },
+        { label: t('lobbyReplayIntro'), kind: 'choice', run: () => this.opening(0) },
       ],
-      { portrait: keeperWelcome },
+      { portrait: keeperWelcome, kind: 'dialogue' },
     );
   }
 
@@ -1017,8 +1026,8 @@ export class LobbyScene extends GameScene {
     this.ui.showPanel(
       t('ifti'),
       [t('inspectorLine')],
-      [{ label: t('stampAction'), run: () => this.complete() }],
-      { portrait: portraits.ifti[2] },
+      [{ label: t('stampAction'), kind: 'choice', run: () => this.complete() }],
+      { portrait: portraits.ifti[2], kind: 'task' },
     );
   }
 
@@ -1041,10 +1050,10 @@ export class LobbyScene extends GameScene {
       t('stamp'),
       [t('pounceUnlocked'), t('pouncePayoff')],
       [
-        { label: t('practiceStart'), run: () => this.startPractice() },
-        { label: t('practiceSkip'), run: () => this.finishPractice() },
+        { label: t('practiceStart'), kind: 'choice', run: () => this.startPractice() },
+        { label: t('practiceSkip'), kind: 'choice', run: () => this.finishPractice() },
       ],
-      { reward: true, portrait: iftiProud },
+      { reward: true, portrait: iftiProud, kind: 'task' },
     );
   }
 
@@ -1079,7 +1088,7 @@ export class LobbyScene extends GameScene {
         t('stairsReady'),
       ],
       [
-        { label: t('stairsNext'), run: () => void this.enterStairs() },
+        { label: t('stairsNext'), kind: 'choice', run: () => void this.enterStairs() },
         { label: t('back'), run: () => this.scene.start(SCENES.TITLE) },
         {
           label: t('practiceAgain'),
@@ -1093,7 +1102,7 @@ export class LobbyScene extends GameScene {
         },
         { label: t('replay'), run: () => this.restartPuzzle() },
       ],
-      { reward: true, portrait: keeperProud },
+      { reward: true, portrait: keeperProud, kind: 'choice' },
     );
   }
 

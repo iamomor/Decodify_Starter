@@ -467,9 +467,18 @@ export class KitchenScene extends GameScene {
   }
   private skipStory() {
     if (this.modal) return;
-    if (this.state.phase === 'door') this.phase('fight');
-    else if (this.state.phase === 'cornered') this.phase('rescue');
-    else if (this.state.phase === 'rescue') this.phase('practice');
+    // Record the cinematic story being skipped so Pause -> Recap
+    // preserves the complete intended sequence.
+    if (this.state.phase === 'door') {
+      this.ui.recordSkippedStory(t('chapterFive'), [t('ladyEntrance')]);
+      this.phase('fight');
+    } else if (this.state.phase === 'cornered') {
+      this.ui.recordSkippedStory(t('chapterFive'), [t('mimoCornered'), t('tukiEntrance')]);
+      this.phase('rescue');
+    } else if (this.state.phase === 'rescue') {
+      this.ui.recordSkippedStory(t('chapterFive'), [t('tukiEntrance'), t('vanishLesson')]);
+      this.phase('practice');
+    }
   }
   private fight(ms: number) {
     const p = this.player as KhadokPlayer;
@@ -758,17 +767,49 @@ export class KitchenScene extends GameScene {
           .fillCircle(p.x + 32, 414 - Math.sin(this.danceElapsed / 180) * 4, 2);
     }
     if (phase === 'fight') {
+      // Attack visibility (owner report: invisible attacks). Telegraphs and
+      // waves use a dark outline under a bright amber/red fill so they read
+      // against the pale kitchen floor and cabinets at any size. Geometry
+      // matches the existing hit tests (wave crossing, overhead |dx|<65);
+      // damage, timing, hitboxes and difficulty are unchanged.
       const warning = !this.encounter.attacking && !this.encounter.recovering;
-      this.fx.lineStyle(2, 0xffd38d, 0.8);
-      if (warning && this.encounter.pattern === 1)
-        this.fx.strokeEllipse(this.state.aimX, 446, 130, 12);
-      else if (warning) this.fx.lineBetween(180, 445, 935, 445);
-      for (const w of this.encounter.waves) {
-        this.fx.lineStyle(5, 0xb28b55, 0.9).strokeEllipse(w.x, 433, 38, 22);
-        this.fx.lineStyle(2, 0xffdda1, 0.8).lineBetween(w.x + 8, 421, w.x + 34, 414);
+      const pulse = reduced ? 0.85 : 0.7 + 0.3 * Math.sin(time / 90);
+      if (warning && this.encounter.pattern === 1) {
+        // Overhead strike landing zone: filled danger ellipse + rim + ticks.
+        this.fx.fillStyle(0xd6452b, 0.28 * pulse).fillEllipse(this.state.aimX, 446, 130, 16);
+        this.fx.lineStyle(4, 0x5a1f14, 0.9).strokeEllipse(this.state.aimX, 446, 130, 16);
+        this.fx.lineStyle(3, 0xffb03a, pulse).strokeEllipse(this.state.aimX, 446, 118, 12);
+        this.fx.lineStyle(4, 0xffb03a, pulse);
+        for (const dx of [-45, 0, 45])
+          this.fx.lineBetween(this.state.aimX + dx, 428, this.state.aimX + dx, 440);
+      } else if (warning) {
+        // Sweep/pair lane: shaded floor band the wave will travel along.
+        this.fx.fillStyle(0xd6452b, 0.45 * pulse).fillRect(180, 424, 755, 26);
+        this.fx.lineStyle(4, 0x5a1f14, 0.85).lineBetween(180, 449, 935, 449);
+        this.fx.lineStyle(3, 0xffb03a, pulse).lineBetween(180, 445, 935, 445);
+        this.fx.lineStyle(4, 0xffb03a, 0.95 * pulse);
+        for (let x = 220; x < 935; x += 90) this.fx.lineBetween(x, 428, x - 14, 442);
       }
-      if (this.encounter.pattern === 1 && this.encounter.attacking)
-        this.fx.fillStyle(0xd6b16a, 0.2).fillRoundedRect(this.state.aimX - 60, 320, 120, 128, 9);
+      for (const w of this.encounter.waves) {
+        // Broom wave: solid bright crescent with dark rim and motion trail,
+        // tall enough to see coming (was a thin brown outline on pale tile).
+        this.fx.fillStyle(0xffb03a, 0.25).fillEllipse(w.x + 34, 436, 64, 30);
+        this.fx.fillStyle(0xff8a2a, 0.95).fillEllipse(w.x, 432, 58, 36);
+        this.fx.lineStyle(4, 0x5a1f14, 0.95).strokeEllipse(w.x, 432, 58, 36);
+        this.fx.fillStyle(0xffe2a8, 0.95).fillEllipse(w.x - 8, 426, 26, 16);
+        this.fx.lineStyle(4, 0xfff3d0, 0.95).lineBetween(w.x + 10, 414, w.x + 40, 404);
+        this.fx.lineStyle(3, 0xffb03a, 0.8).lineBetween(w.x + 16, 448, w.x + 48, 448);
+      }
+      if (this.encounter.pattern === 1 && this.encounter.attacking) {
+        // Overhead strike column: strong fill + edges matching |dx|<65.
+        this.fx.fillStyle(0xd6452b, 0.34).fillRoundedRect(this.state.aimX - 65, 318, 130, 130, 9);
+        this.fx.lineStyle(4, 0xffb03a, 0.95)
+          .lineBetween(this.state.aimX - 65, 320, this.state.aimX - 65, 448)
+          .lineBetween(this.state.aimX + 65, 320, this.state.aimX + 65, 448);
+        this.fx.lineStyle(3, 0xfff3d0, 0.9);
+        for (const dx of [-40, 0, 40])
+          this.fx.lineBetween(this.state.aimX + dx, 330, this.state.aimX + dx - 10, 380);
+      }
     }
     for (const s of this.shots) {
       this.fx
@@ -930,6 +971,7 @@ export class KitchenScene extends GameScene {
       [
         {
           label: t('partTwoContinue'),
+          kind: 'choice',
           run: () => void this.departRoof(),
         },
         {
@@ -956,7 +998,7 @@ export class KitchenScene extends GameScene {
         },
         { label: t('menuReturn'), run: () => this.scene.start(SCENES.TITLE) },
       ],
-      { reward: true },
+      { reward: true, kind: 'choice' },
     );
   }
   private pause() {

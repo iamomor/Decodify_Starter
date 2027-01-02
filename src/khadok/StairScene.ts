@@ -10,7 +10,8 @@ import { thirdChapter } from './campaign';
 import { chapterOneCast } from './castAssets';
 import { KhadokPlayer, PLAYER_SPEC } from './KhadokPlayer';
 import { catPose } from './catPose';
-import { StreetOverlay } from './StreetOverlay';
+import { StreetOverlay, type PanelAction } from './StreetOverlay';
+import type { PanelKind } from './dialogueAdvance';
 import { StreetAudio } from './StreetAudio';
 import { settingsView } from './settingsView';
 import { t, th } from './localization';
@@ -388,6 +389,7 @@ export class StairScene extends GameScene {
         [
           {
             label: t('stairsEnter'),
+            kind: 'advance',
             run: () => {
               if (this.state.stage === 0) this.state.stage = 1;
               this.close();
@@ -396,6 +398,8 @@ export class StairScene extends GameScene {
             },
           },
         ],
+        undefined,
+        'dialogue',
       );
     this.events.once('shutdown', () => {
       this.tweens.resumeAll();
@@ -755,6 +759,7 @@ export class StairScene extends GameScene {
         [
           {
             label: t('stairsStart'),
+            kind: 'advance',
             run: () => {
               this.state.stage = 5;
               this.close();
@@ -764,6 +769,7 @@ export class StairScene extends GameScene {
           },
         ],
         shaonCoach,
+        'dialogue',
       );
       return;
     }
@@ -828,18 +834,19 @@ export class StairScene extends GameScene {
   private show(
     title: string,
     lines: string[],
-    actions: { label: string; run: () => void }[],
+    actions: PanelAction[],
     portrait?: string,
+    kind: PanelKind = 'system',
   ) {
     this.modal = true;
     this.tweens.pauseAll();
     input.releaseAll();
     this.player.body.setVelocity(0, 0);
     (this.player as KhadokPlayer).cancelAbilities();
-    const reopen = () => this.show(title, lines, actions, portrait);
+    const reopen = () => this.show(title, lines, actions, portrait, kind);
     this.reopen = reopen;
     this.ui.setExitAction(() => this.close());
-    this.ui.showPanel(title, lines, actions, portrait ? { portrait } : undefined);
+    this.ui.showPanel(title, lines, actions, { portrait, kind });
   }
   private close() {
     if (this.liftOpening) return;
@@ -971,6 +978,7 @@ export class StairScene extends GameScene {
         { label: t('menuReturn'), run: () => this.scene.start(SCENES.TITLE) },
       ],
       this.state.boss?.defeated ? undefined : shaonProud,
+      'choice',
     );
     if (this.state.boss?.defeated) {
       this.shaon?.setTexture('khadok.shaon.throw', 2).setAngle(0).clearTint();

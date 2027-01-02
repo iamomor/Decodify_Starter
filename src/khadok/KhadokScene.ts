@@ -820,11 +820,21 @@ export class KhadokScene extends GameScene {
       [
         {
           label: index === 0 ? t('continue') : t('startChapter'),
+          kind: 'advance',
           run: () => (index === 0 ? this.showIntro(1) : this.startPlay()),
         },
-        { label: t('skip'), run: () => this.startPlay() },
+        { label: t('skip'), kind: 'skip', run: () => this.startPlay() },
       ],
-      { shot: index, feastPortrait: index === 1 },
+      {
+        shot: index,
+        feastPortrait: index === 1,
+        kind: 'dialogue',
+        // Skipping panel 0 must still record panel 1's story.
+        skipStory:
+          index === 0
+            ? [{ title: t('follow'), lines: [t('thought'), t('controls')] }]
+            : undefined,
+      },
     );
   }
 
@@ -921,13 +931,15 @@ export class KhadokScene extends GameScene {
           label: t(
             !isLast ? 'nextLine' : conversation.name === 'greeting' ? 'tryRhythm' : 'returnStreet',
           ),
+          kind: 'advance',
           run: () => this.advanceMarketTalk(),
         },
         ...(!isLast || conversation.name === 'greeting'
-          ? [{ label: t('returnStreet'), run: () => this.leaveMarketTalk() }]
+          ? [{ label: t('returnStreet'), kind: 'choice' as const, run: () => this.leaveMarketTalk() }]
           : []),
       ],
       {
+        kind: 'dialogue',
         speaker: turn.speaker,
         expression: conversation.name === 'success' ? 5 : conversation.index < 2 ? 0 : 1,
       },
@@ -1049,7 +1061,7 @@ export class KhadokScene extends GameScene {
       [
         { label: t('returnStreet'), run: () => this.leaveSoundTrail() },
       ],
-      { content: this.trailView.element, portrait: saifulExpressions[1] },
+      { content: this.trailView.element, portrait: saifulExpressions[1], kind: 'task' },
     );
   }
 
@@ -1331,8 +1343,8 @@ export class KhadokScene extends GameScene {
         t('portalTransition'),
         ...(!durable?[t('saveSessionOnly')]:[]),
       ],
-      [{ label: t('skip'), run: () => this.portalProceed?.() }],
-      { reward: true },
+      [{ label: t('skip'), kind: 'advance', run: () => this.portalProceed?.() }],
+      { reward: true, kind: 'dialogue' },
     );
     if (!settings.reducedFx) this.cameras.main.fadeOut(650, 24, 44, 41);
     void this.enterLobby(settings.reducedFx ? 250 : 1100);

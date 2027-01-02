@@ -5,65 +5,58 @@ import {
   dialogueAdvanceIndex,
   hasExplicitSkip,
   isDialoguePanel,
+  sessionRecapLog,
   shouldAdvanceKey,
   tapAdvanceAllowed,
-  type DialogueLabels,
-  type PanelShape,
+  type PanelMeta,
 } from '../../src/khadok/dialogueAdvance';
+import { recapTextFor, resolveRecapText, setLanguage, t } from '../../src/khadok/localization';
 
-const labels: DialogueLabels = {
-  advance: ['Continue', 'Next line', 'Start chapter'],
-  blocked: ['Retry', 'Resume', 'Back to title'],
-  excludedTitles: ['Paused', 'Settings', 'Out of hearts', 'Recap'],
-  skip: ['Skip opening'],
-};
-
-const shape = (over: Partial<PanelShape>): PanelShape => ({
-  title: 'Encounter',
+const meta = (over: Partial<PanelMeta>): PanelMeta => ({
+  kind: 'dialogue',
   lineCount: 2,
-  actionLabels: ['Next line'],
+  actionKinds: ['advance'],
   hasContent: false,
   hasVolume: false,
   hasBeat: false,
   ...over,
 });
 
-describe('dialogueAdvanceIndex', () => {
-  it('advances dialogue panels via the advance action', () => {
-    expect(dialogueAdvanceIndex(shape({}), labels)).toBe(0);
-    expect(
-      dialogueAdvanceIndex(shape({ actionLabels: ['Skip opening', 'Continue'] }), labels),
-    ).toBe(1);
+describe('dialogueAdvanceIndex (explicit metadata, never labels)', () => {
+  it('advances tagged dialogue via its single advance action', () => {
+    expect(dialogueAdvanceIndex(meta({}))).toBe(0);
+    expect(dialogueAdvanceIndex(meta({ actionKinds: ['skip', 'advance'] }))).toBe(1);
+    expect(dialogueAdvanceIndex(meta({ actionKinds: ['advance', 'choice'] }))).toBe(0);
   });
 
-  it('never tap-advances system panels', () => {
-    for (const title of labels.excludedTitles)
-      expect(isDialoguePanel(shape({ title }), labels)).toBe(false);
+  it('untagged panels are safe by default: no tap-advance', () => {
+    expect(dialogueAdvanceIndex(meta({ kind: undefined }))).toBe(-1);
+    expect(dialogueAdvanceIndex(meta({ actionKinds: [undefined] }))).toBe(-1);
   });
 
-  it('never tap-advances content, volume or beat panels', () => {
-    expect(isDialoguePanel(shape({ hasContent: true }), labels)).toBe(false);
-    expect(isDialoguePanel(shape({ hasVolume: true }), labels)).toBe(false);
-    expect(isDialoguePanel(shape({ hasBeat: true }), labels)).toBe(false);
-    expect(isDialoguePanel(shape({ lineCount: 0 }), labels)).toBe(false);
+  it('system, choice and task panels never tap-advance or skip through', () => {
+    for (const kind of ['system', 'choice', 'task'] as const)
+      expect(isDialoguePanel(meta({ kind }))).toBe(false);
+    // Task gate with a single action (stamp/practice) cannot be run by tap/skip.
+    expect(dialogueAdvanceIndex(meta({ kind: 'task', actionKinds: ['choice'] }))).toBe(-1);
   });
 
-  it('does not pick for the player on choice panels', () => {
-    expect(
-      dialogueAdvanceIndex(shape({ actionLabels: ['Answer A', 'Answer B'] }), labels),
-    ).toBe(-1);
+  it('ambiguous metadata never advances', () => {
+    expect(dialogueAdvanceIndex(meta({ actionKinds: ['advance', 'advance'] }))).toBe(-1);
+    expect(dialogueAdvanceIndex(meta({ actionKinds: ['choice', 'choice'] }))).toBe(-1);
+    expect(dialogueAdvanceIndex(meta({ actionKinds: ['blocked'] }))).toBe(-1);
   });
 
-  it('single non-blocked action advances; blocked single action does not', () => {
-    expect(dialogueAdvanceIndex(shape({ actionLabels: ['Return to street'] }), labels)).toBe(0);
-    expect(dialogueAdvanceIndex(shape({ actionLabels: ['Retry'] }), labels)).toBe(-1);
+  it('never tap-advances content, volume, beat or empty panels', () => {
+    expect(isDialoguePanel(meta({ hasContent: true }))).toBe(false);
+    expect(isDialoguePanel(meta({ hasVolume: true }))).toBe(false);
+    expect(isDialoguePanel(meta({ hasBeat: true }))).toBe(false);
+    expect(isDialoguePanel(meta({ lineCount: 0 }))).toBe(false);
   });
 
-  it('detects an existing explicit skip action', () => {
-    expect(hasExplicitSkip(shape({ actionLabels: ['Continue', 'Skip opening'] }), labels)).toBe(
-      true,
-    );
-    expect(hasExplicitSkip(shape({}), labels)).toBe(false);
+  it('detects an existing explicit skip action by kind', () => {
+    expect(hasExplicitSkip(meta({ actionKinds: ['advance', 'skip'] }))).toBe(true);
+    expect(hasExplicitSkip(meta({}))).toBe(false);
   });
 });
 
@@ -119,5 +112,62 @@ describe('RecapLog', () => {
     log.record('Paused', [], false);
     expect(log.size).toBe(1);
     expect(log.skippedCount).toBe(0);
+  });
+
+  it('retains the complete session history (no silent 200 cap)', () => {
+    const log = new RecapLog();
+    for (let i = 0; i < 250; i++) log.record('Chapter', [`Line ${i}`], i % 2 === 0);
+    expect(log.size).toBe(250);
+    expect(log.displayLines()[0]).toContain('Line 0');
+    expect(log.displayLines().at(-1)).toContain('Line 249');
+  });
+
+  it('session log is a shared singleton across overlay instances', () => {
+    const before = sessionRecapLog.size;
+    sessionRecapLog.record('Transition', ['Survives scene change'], false);
+    expect(sessionRecapLog.size).toBe(before + 1);
+    expect(sessionRecapLog.displayLines().at(-1)).toContain('Survives scene change');
+  });
+});
+
+describe('recap campaign restart scoping', () => {
+  it('clear() drops previous run; recording after clear starts fresh', () => {
+    const log = new RecapLog();
+    log.record('Saiful', ['Old run line'], false);
+    log.clear();
+    expect(log.size).toBe(0);
+    expect(log.displayLines()).toEqual([]);
+    log.record('Mimo', ['New run line'], false);
+    expect(log.displayLines()).toEqual(['Mimo — New run line']);
+  });
+});
+
+describe('recap language re-render', () => {
+  it('stores locale keys and re-renders after a language change', () => {
+    setLanguage('en');
+    const entry = recapTextFor(t('lobbyOpeningOne'));
+    expect(entry.key).toBe('lobbyOpeningOne');
+    setLanguage('bn');
+    expect(resolveRecapText(entry)).toBe(t('lobbyOpeningOne'));
+    expect(resolveRecapText(entry)).not.toBe(entry.text);
+    setLanguage('en');
+  });
+
+  it('recovers interpolation values, including Bangla digits', () => {
+    setLanguage('bn');
+    const shown = t('fishCollected', { count: 7, total: 11 });
+    const entry = recapTextFor(shown);
+    expect(entry.key).toBe('fishCollected');
+    setLanguage('en');
+    expect(resolveRecapText(entry)).toBe(t('fishCollected', { count: 7, total: 11 }));
+  });
+
+  it('dynamic text with no locale key keeps the as-shown fallback', () => {
+    setLanguage('en');
+    const entry = recapTextFor('Synthetic line 42 — not in any locale table');
+    expect(entry.key).toBeUndefined();
+    setLanguage('bn');
+    expect(resolveRecapText(entry)).toBe('Synthetic line 42 — not in any locale table');
+    setLanguage('en');
   });
 });

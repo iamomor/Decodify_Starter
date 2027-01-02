@@ -29,6 +29,7 @@ import { chapterTwoPreview } from './developmentPreview';
 import { saveTransferView } from './saveTransferView';
 import { forgetStreetCheckpoint } from './streetState';
 import { enterPartTwo } from './partTwoEntry';
+import { sessionRecapLog } from './dialogueAdvance';
 
 export function mountKhadokEntry(title: Phaser.Scene): void {
   installStageService();
@@ -155,7 +156,13 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
       if (chapter === 5) khadokProgress.beginKitchen();
       if (chapter === 4) khadokProgress.beginLift();
       if (!manager.keys[key]) manager.add(key, Scene);
-      if (chapter === 1 && !checkpoint) writeStreetCheckpoint(null);
+      if (chapter === 1 && !checkpoint) {
+        // Start-over/new campaign without refresh: recap is scoped to
+        // the run, so the previous run's dialogue is cleared here.
+        // Resume/checkpoint and later-chapter launches keep it.
+        sessionRecapLog.clear();
+        writeStreetCheckpoint(null);
+      }
       menu.parentElement?.append(loading);
       manager.getScene(key).events.once('shutdown', () => loading.remove());
       title.scene.start(key, { checkpoint, loading: { element: loading, progress } });
