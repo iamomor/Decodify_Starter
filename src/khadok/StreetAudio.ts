@@ -237,6 +237,17 @@ export class StreetAudio {
     this.note(this.drum, 247, 120, now, 0.095, 0.16, 'triangle');
   }
 
+  /** Kanamachhi stall objects: tin tok, bell ting, bowl thum. */
+  trailSound(sound: 'tin' | 'bell' | 'bowl'): void {
+    if (!this.context || !this.drum || settings.muted || this.state === 'paused') return;
+    const now = this.context.currentTime;
+    if (sound === 'tin') this.note(this.drum, 620, 480, now, 0.09, 0.14, 'square');
+    else if (sound === 'bell') {
+      this.note(this.drum, 1568, 1568, now, 0.35, 0.1, 'sine');
+      this.note(this.drum, 2093, 2093, now, 0.22, 0.05, 'sine');
+    } else this.note(this.drum, 196, 130, now, 0.22, 0.18, 'sine');
+  }
+
   gateChime(count: number): void {
     if (!this.context || !this.drum || settings.muted) return;
     const now = this.context.currentTime;

@@ -28,8 +28,8 @@ test('legacy stage0+boarding checkpoint restores; welcome then boarding captions
   await page.getByRole('button', { name: en.newGame, exact: true }).click();
   await page.getByRole('button', { name: en.playChapterFour, exact: true }).click();
   // Welcome first, full reading time; goal on chip.
-  await expect(page.locator('.khadok-caption')).toContainText('No exam, promise');
-  await expect(page.locator('.khadok-objective-chip')).toContainText('Lift adda');
+  await expect(page.locator('.khadok-caption')).toContainText('chalked ekka-dokka');
+  await expect(page.locator('.khadok-objective-chip')).toContainText('Lift ekka-dokka');
   // Manual caption advance -> boarding line, not superseded unseen.
   await page.locator('.khadok-caption').dispatchEvent('pointerdown');
   await expect(page.locator('.khadok-caption')).toContainText('fish boss');

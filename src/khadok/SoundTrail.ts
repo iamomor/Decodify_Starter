@@ -5,7 +5,7 @@ export type TrailSound = (typeof trailSounds)[number];
 /** An explicit-action puzzle: no timers, audio recognition or animation gates. */
 export class SoundTrail {
   practice: boolean;
-  phase: 'ready' | 'input' | 'success' = 'ready';
+  phase: 'ready' | 'listening' | 'input' | 'success' = 'ready';
   feedback: 'intro' | 'wrong' | 'right' | 'practice' | 'round' = 'intro';
   constructor(readonly progress: StreetRhythm) {
     this.practice = progress.round === 0 && progress.hits === 0;
@@ -22,6 +22,9 @@ export class SoundTrail {
   get index(): number { return this.practice ? 0 : this.progress.hits; }
   get expected(): TrailSound | undefined { return this.sequence[this.index]; }
   start(): void { if (this.phase === 'ready') this.phase = 'input'; }
+  /** Kanamachhi: Saiful taps first; choices stay locked until playback ends. */
+  listen(): void { if (this.phase === 'input') this.phase = 'listening'; }
+  beginInput(): void { if (this.phase === 'listening') this.phase = 'input'; }
   next(): void {
     if (this.phase !== 'success' || this.progress.complete) return;
     this.phase = 'input';

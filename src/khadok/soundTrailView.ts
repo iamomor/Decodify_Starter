@@ -1,4 +1,5 @@
 import { t } from './localization';
+import { settings } from '@/systems/Settings';
 import { SoundTrail, trailSounds, type TrailSound } from './SoundTrail';
 
 export const soundName = (sound: TrailSound): string =>
@@ -18,16 +19,34 @@ function soundIcon(sound: TrailSound): SVGSVGElement {
   path.setAttribute('stroke-width', '2'); path.setAttribute('stroke-linejoin', 'round');
   svg.append(path); return svg;
 }
+/** Stall order rotates per latch so memorised positions do not solve it. */
+export const stallOrder: readonly (readonly TrailSound[])[] = [
+  ['tin', 'bell', 'bowl'],
+  ['bell', 'bowl', 'tin'],
+  ['bowl', 'tin', 'bell'],
+];
 
+/**
+ * Saiful's Kanamachhi: Mimo's eyes are tied with a gamchha. Saiful taps the
+ * tin, bell and bowl; the player listens, remembers, then touches them back.
+ * Practice and the peek hint keep the trail visible for accessibility.
+ */
 export function soundTrailView(
   trail: SoundTrail,
   choose: (sound: TrailSound) => void,
   advance: () => void,
   assist: () => void,
-): { element: HTMLElement; refresh: () => void } {
+  playSound: (sound: TrailSound) => void = () => {},
+): { element: HTMLElement; refresh: () => void; beginListening: () => void } {
   const element = document.createElement('section');
-  element.className = 'khadok-sound-trail';
+  element.className = 'khadok-sound-trail khadok-kanamachhi';
   element.setAttribute('aria-label', t('trailTitle'));
+  const gamchha = document.createElement('div');
+  gamchha.className = 'khadok-gamchha';
+  gamchha.setAttribute('aria-hidden', 'true');
+  const chant = document.createElement('p');
+  chant.className = 'khadok-kanamachhi-chant';
+  chant.textContent = t('kanamachhiChant');
   const heading = document.createElement('p');
   const sequence = document.createElement('ol');
   sequence.className = 'khadok-trail-sequence';
@@ -38,54 +57,106 @@ export function soundTrailView(
   feedback.setAttribute('aria-atomic', 'true');
   const choices = document.createElement('div');
   choices.className = 'khadok-trail-choices';
-  const buttons = trailSounds.map((sound, index) => {
+  const buttons = new Map<TrailSound, HTMLButtonElement>();
+  for (const sound of trailSounds) {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.sound = sound;
-    button.setAttribute('aria-keyshortcuts', String(index + 1));
-    button.append(soundIcon(sound), `${index + 1} · ${soundName(sound)}`);
+    button.append(soundIcon(sound), document.createElement('span'));
     button.onclick = () => choose(sound);
-    choices.append(button);
-    return button;
-  });
+    buttons.set(sound, button);
+  }
   const next = document.createElement('button');
-  next.type = 'button'; next.className = 'khadok-trail-next'; next.onclick = advance;
+  next.type = 'button'; next.className = 'khadok-trail-next';
+  const replay = document.createElement('button');
+  replay.type = 'button'; replay.className = 'khadok-kanamachhi-replay';
+  replay.textContent = t('kanamachhiReplay');
   const hint = document.createElement('button');
   hint.type = 'button'; hint.textContent = t('trailHint');
+  let revealed = false;
+  let wrongs = 0;
+  let lastWrongAt = -1;
+  let timers: ReturnType<typeof setTimeout>[] = [];
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  function beginListening(): void {
+    clearTimers();
+    trail.listen();
+    refresh();
+    const stepMs = settings.reducedFx ? 420 : 640;
+    trail.sequence.forEach((sound, i) => {
+      timers.push(setTimeout(() => {
+        if (!element.isConnected || trail.phase !== 'listening') return;
+        sequence.querySelectorAll('li').forEach((li, j) =>
+          li.classList.toggle('khadok-tapping', j === i));
+        buttons.forEach((b, s) => b.classList.toggle('khadok-tapping', s === sound));
+        playSound(sound);
+      }, 350 + i * stepMs));
+    });
+    timers.push(setTimeout(() => {
+      if (!element.isConnected || trail.phase !== 'listening') return;
+      trail.beginInput();
+      refresh();
+      buttons.get(stallOrder[trail.progress.round % 3][0])?.focus({ preventScroll: true });
+    }, 350 + trail.sequence.length * stepMs + 250));
+  }
+  next.onclick = () => { advance(); if (trail.phase === 'input') beginListening(); };
+  replay.onclick = () => { if (trail.phase === 'input') beginListening(); };
   hint.onclick = () => {
     assist();
+    revealed = true;
     feedback.textContent = t('trailHintReply', { sound: soundName(trail.expected ?? 'tin') });
-    buttons[trailSounds.indexOf(trail.expected ?? 'tin')].focus();
+    refresh(true);
+    buttons.get(trail.expected ?? 'tin')?.focus({ preventScroll: true });
   };
-  element.append(heading, sequence, feedback, choices, next, hint);
-  function refresh(): void {
-    heading.textContent = trail.practice ? t('trailPractice') : t('trailLatch', {
+  element.append(gamchha, chant, heading, sequence, feedback, choices, next, replay, hint);
+  function refresh(keepFeedback = false): void {
+    const listening = trail.phase === 'listening';
+    const input = trail.phase === 'input';
+    element.dataset.phase = trail.phase;
+    heading.textContent = trail.practice ? t('trailPractice') : t('kanamachhiLatch', {
       count: trail.progress.round + 1, total: trail.progress.totalRounds,
     });
+    const masked = !trail.practice && !revealed && !listening;
     sequence.replaceChildren(...trail.sequence.map((sound, i) => {
       const item = document.createElement('li');
       const done = i < trail.index;
-      item.append(soundIcon(sound), `${done ? '✓ ' : ''}${soundName(sound)}`);
-      if (i === trail.index && trail.phase === 'input') item.setAttribute('aria-current', 'step');
+      const hidden = masked && !done;
+      item.append(soundIcon(sound), hidden ? '🐾 ?' : `${done ? '✓ ' : ''}${soundName(sound)}`);
+      if (hidden) item.querySelector('svg')?.setAttribute('class', 'khadok-masked-icon');
+      if (i === trail.index && input) item.setAttribute('aria-current', 'step');
       item.dataset.done = String(done);
       item.dataset.sound = sound;
+      item.dataset.masked = String(hidden);
       return item;
     }));
-    feedback.textContent = t(trail.phase === 'success'
-      ? trail.feedback === 'practice' ? 'trailPracticeDone' : 'trailLatchDone'
-      : trail.feedback === 'wrong' ? 'trailWrong'
-        : trail.feedback === 'right' ? 'trailRight' : 'trailInstructions');
-    choices.hidden = trail.phase !== 'input';
-    hint.hidden = trail.phase !== 'input';
-    next.hidden = trail.phase === 'input';
-    buttons.forEach(button => { button.disabled = trail.phase !== 'input'; });
-    hint.disabled = trail.phase !== 'input';
-    next.disabled = trail.phase === 'input';
+    if (!keepFeedback) {
+      if (trail.feedback === 'wrong' && input && lastWrongAt !== trail.progress.misses) { wrongs++; lastWrongAt = trail.progress.misses; }
+      feedback.textContent = listening
+        ? t('kanamachhiListen')
+        : t(trail.phase === 'success'
+          ? trail.feedback === 'practice' ? 'trailPracticeDone' : 'trailLatchDone'
+          : trail.feedback === 'wrong' ? (wrongs > 1 ? 'kanamachhiWrongTwo' : 'trailWrong')
+            : trail.feedback === 'right' ? 'trailRight' : 'trailInstructions');
+    }
+    const order = trail.practice ? trailSounds : stallOrder[trail.progress.round % 3];
+    choices.replaceChildren(...order.map((sound, index) => {
+      const button = buttons.get(sound)!;
+      button.setAttribute('aria-keyshortcuts', String(index + 1));
+      button.querySelector('span')!.textContent = `${index + 1} · ${soundName(sound)}`;
+      button.disabled = !input;
+      button.classList.remove('khadok-tapping');
+      return button;
+    }));
+    choices.hidden = !(input || listening);
+    replay.hidden = !input;
+    hint.hidden = !input;
+    next.hidden = input || listening;
+    next.disabled = input || listening;
     next.textContent = t(trail.phase === 'ready' ? trail.practice ? 'trailStart' : 'trailResume' : 'trailNext');
-    if (trail.phase === 'success') next.focus();
-    else if (document.activeElement === next)
-      buttons[0].focus();
+    if (trail.phase === 'success') next.focus({ preventScroll: true });
   }
   refresh();
-  return { element, refresh };
+  // Resuming from pause mid-listen replays Saiful's taps from the top.
+  if (trail.phase === 'listening') beginListening();
+  return { element, refresh, beginListening };
 }

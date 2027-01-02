@@ -1,5 +1,6 @@
 import { test, expect, devices, type Page } from '@playwright/test';
 import { liftQuestions } from '../../src/khadok/liftQuiz';
+import { hopFloor } from './hop-driver';
 const url = '/?' + (process.env.DECODIFY_E2E_CANVAS === '1' ? 'renderer=canvas&' : '') + 'lang=en';
 async function seed(page: Page, lift?: object, stairs?: object) {
   await page.addInitScript(
@@ -123,7 +124,7 @@ test('failed Chapter 4 art retries the earned lift without clearing earlier rewa
   await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.unroute('**/ifti-homely-v2-*.webp');
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
-  await expect(page.locator('.khadok-caption')).toContainText('No exam, promise');
+  await expect(page.locator('.khadok-caption')).toContainText('chalked ekka-dokka');
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('khadok.progress.v1')!).bestFish),
   ).toBe(7);
@@ -148,9 +149,8 @@ test('older lift ride saves retain solved work while migrating to the randomized
     const q = await page.evaluate(
       () => JSON.parse(localStorage.getItem('khadok.progress.v1')!).lift.quiz,
     );
-    await page
-      .getByRole('button', { name: liftQuestions[q.order[q.answered]].answers[0].en, exact: true })
-      .click();
+    await hopFloor(page, async (pg) =>
+      pg.evaluate(() => JSON.parse(localStorage.getItem('khadok.progress.v1')!)));
   }
   await expect(
     page.getByRole('heading', { name: 'Fifth floor reached', exact: true }),

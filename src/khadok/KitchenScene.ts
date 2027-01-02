@@ -797,7 +797,7 @@ export class KitchenScene extends GameScene {
         // bristle streaks and dust trailing behind it. Same centre and
         // crossing geometry as before; only the drawing changed.
         const cy = 430;
-        const breathe = reduced ? 1 : 1 + 0.035 * Math.sin(time / 115 + w.id * 1.7);
+        const breathe = reduced ? 1 : 1 + 0.035 * Math.sin(time / 115 + (w.id ?? 0) * 1.7);
         const crescent = (lead: number, bow: number, half: number, thick: number) => {
           const pts: { x: number; y: number }[] = [];
           for (let i = 0; i <= 12; i++) {
@@ -816,16 +816,16 @@ export class KitchenScene extends GameScene {
         // Soft dust shadow on the tiles, then trailing dust motes.
         this.fx.fillStyle(0x8a4a1e, 0.22).fillEllipse(w.x + 16, 452, 96, 12);
         for (let i = 0; i < 11; i++) {
-          const drift = reduced ? 0 : ((time / 14 + i * 23 + w.id * 37) % 46);
-          const px = w.x + 14 + ((i * 29 + w.id * 13) % 58) + drift * 0.55;
-          const py = cy - 24 + ((i * 17 + w.id * 7) % 48) + (reduced ? 0 : Math.sin(time / 160 + i) * 2);
+          const drift = reduced ? 0 : ((time / 14 + i * 23 + (w.id ?? 0) * 37) % 46);
+          const px = w.x + 14 + ((i * 29 + (w.id ?? 0) * 13) % 58) + drift * 0.55;
+          const py = cy - 24 + ((i * 17 + (w.id ?? 0) * 7) % 48) + (reduced ? 0 : Math.sin(time / 160 + i) * 2);
           this.fx
             .fillStyle(i % 3 ? 0xffd38d : 0xd98a4a, 0.28 + 0.07 * (i % 4))
             .fillCircle(px, py, 2.5 + (i % 4) * 1.2);
         }
         // Bristle streaks fanning out behind the bow (to the right).
         for (let i = -3; i <= 3; i++) {
-          const wiggle = reduced ? 0 : Math.sin(time / 95 + i * 1.3 + w.id) * 2.5;
+          const wiggle = reduced ? 0 : Math.sin(time / 95 + i * 1.3 + (w.id ?? 0)) * 2.5;
           this.fx
             .lineStyle(i % 2 ? 3 : 4, i % 2 ? 0xb96026 : 0xffd38d, 0.9)
             .lineBetween(

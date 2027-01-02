@@ -181,14 +181,14 @@ describe('Step 4B caption sequencing + readability', () => {
   });
   it('lift welcome+boarding each readable at <=200wpm EN / <=170 BN', () => {
     const en = [
-      'Skeleton Tanisha: Come on, Mimo! Tanjo’s on the speaker with his adda questions. No exam, promise.',
+      'Skeleton Tanisha: Come on, Mimo! I chalked ekka-dokka on the lift floor. Tanjo shouts adda from the speaker — we hop!',
       'Skeleton Tanisha: Come in, fish boss. I’ve got the door!',
     ];
     for (const line of en) {
       const wpm = line.split(/\s+/).length / (captionReadingMs(line, 'en') / 60000);
       expect(wpm).toBeLessThanOrEqual(200);
     }
-    const bn = 'স্কেলেটন তানিশা: আয় মিমো! তানজো স্পিকারে আড্ডা জমাবে। পরীক্ষা না রে, টেনশন নিস না।';
+    const bn = 'স্কেলেটন তানিশা: আয় মিমো! লিফটের মেঝেতে এক্কা-দোক্কার ঘর এঁকেছি। তানজো স্পিকারে আড্ডা দেবে — আমরা লাফাব!';
     expect(bn.split(/\s+/).length / (captionReadingMs(bn, 'bn') / 60000)).toBeLessThanOrEqual(170);
     // Bangla duration exceeds a raw-char-only estimate for conjuncts
     expect(captionReadingMs(bn, 'bn')).toBeGreaterThan(captionReadingMs(bn, 'en'));

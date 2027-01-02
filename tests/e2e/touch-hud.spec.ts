@@ -192,9 +192,9 @@ test('input-mode switch re-words silently; task and language changes announce', 
   await page.getByRole('button', { name: /বাংলা/ }).tap();
   await expect
     .poll(() => announcer.textContent())
-    .toBe('সাইফুলকে খুঁজে শাটারের শব্দের পথটা শেখো।');
+    .toBe('সাইফুলকে খুঁজে শাটারের জন্য কানামাছি খেলো।');
   await expect(chip).toHaveAttribute(
     'aria-label',
-    'সাইফুলকে খুঁজে শাটারের শব্দের পথটা শেখো।',
+    'সাইফুলকে খুঁজে শাটারের জন্য কানামাছি খেলো।',
   );
 });

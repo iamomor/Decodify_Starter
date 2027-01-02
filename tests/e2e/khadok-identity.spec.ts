@@ -69,7 +69,7 @@ test('nearby dialogue dismisses on walking away and rhythm resumes after exit an
   });
   await page.keyboard.up('ArrowRight');
   await page.keyboard.press('e');
-  await page.getByRole('button', { name: 'Try Saiful’s sound trail' }).click();
+  await page.getByRole('button', { name: 'Play Kanamachhi with Saiful' }).click();
   await startRhythm(page, true);
   for (let i = 0; i < 5; i++) await rhythmTap(page, true);
   await page.getByRole('button', { name: 'Return to street' }).click();

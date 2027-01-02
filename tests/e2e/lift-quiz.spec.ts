@@ -1,5 +1,6 @@
 import { test, expect, devices, type Page } from '@playwright/test';
 import { liftQuestions } from '../../src/khadok/liftQuiz';
+import { hopFloor, hopSequence } from './hop-driver';
 import {readFileSync}from'node:fs';
 const bn=JSON.parse(readFileSync('src/khadok/locales/bn.json','utf8'));
 const en=JSON.parse(readFileSync('src/khadok/locales/en.json','utf8'));
@@ -160,13 +161,7 @@ test('solid doors close before cabin cutaway; lift events pause, acknowledge and
   ).toBeVisible();
   expect((await doorState()).visible).toBe(false);
 });
-async function answer(page: Page) {
-  await expect(page.locator('.khadok-lift-quiz')).toBeVisible();
-  const data = await saved(page),
-    q = data.lift.quiz,
-    question = liftQuestions[q.order[q.answered]];
-  await page.getByRole('button', { name: question.answers[0].en, exact: true }).click();
-}
+async function answer(page: Page) { await hopFloor(page, saved); }
 test('lift quiz rides with Tanisha, retains deck/reload and correct work through wrong answers, then replays a different deck', async ({
   page,
 }) => {
@@ -179,22 +174,24 @@ test('lift quiz rides with Tanisha, retains deck/reload and correct work through
   });
   await enter(page);
   await expect(page.locator('.khadok-lift-quiz')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('.khadok-quiz-feedback')).toBeHidden();
+  await expect(page.locator('.khadok-quiz-feedback')).toContainText('watch the chalk cells');
   await expect(page.locator('.khadok-lift-quiz h2')).toBeVisible();
-  await expect(page.locator('[data-quiz-slot]')).toHaveCount(3);
+  await expect(page.locator('[data-hop-cell]')).toHaveCount(8);
   const initial = await saved(page),
     q = initial.lift.quiz,
     question = liftQuestions[q.order[0]];
-  await page.getByRole('button', { name: question.answers[1].en, exact: true }).click();
-  await expect(page.locator('.khadok-quiz-feedback')).toContainText('Nice try');
-  await expect(page.getByRole('button', { name: question.answers[1].en, exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: question.answers[2].en, exact: true }).click();
-  await expect(page.locator('.khadok-quiz-feedback')).toContainText(question.hint.en);
+  await expect(page.locator('.khadok-ekka-cell').first()).toBeEnabled({ timeout: 15000 });
+  const seq = hopSequence(q);
+  const wrongCell = seq[0] === 8 ? 7 : 8;
+  await page.locator(`[data-hop-cell="${wrongCell}"]`).click();
+  await expect(page.locator('.khadok-quiz-feedback')).toContainText('Wobble');
+  // Wrong hop replays Tanisha's watch phase; progress is not lost.
+  await expect(page.locator('.khadok-ekka-cell').first()).toBeEnabled({ timeout: 15000 });
   expect((await saved(page)).lift.quiz.answered).toBe(0);
-  await page.getByRole('button', { name: 'Skeleton Tanisha, a hint?', exact: true }).click();
+  await page.getByRole('button', { name: 'Skeleton Tanisha, show my next hop?', exact: true }).click();
   await expect(page.locator('.khadok-quiz-feedback')).toContainText(question.hint.en);
   await expect(
-    page.getByRole('button', { name: 'Skeleton Tanisha, a hint?', exact: true }),
+    page.getByRole('button', { name: 'Skeleton Tanisha, show my next hop?', exact: true }),
   ).toBeFocused();
   await page.keyboard.press('p');
   const paused = await page.evaluate(
@@ -208,13 +205,12 @@ test('lift quiz rides with Tanisha, retains deck/reload and correct work through
   ).toBe(paused);
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   await expect(page.locator('.khadok-lift-quiz')).toBeVisible();
-  await expect(page.locator('[data-quiz-slot][aria-disabled=true]')).toHaveCount(2);
-  await page.keyboard.press(String(q.choices[0].indexOf(0) + 1));
+  for (const cell of seq) await page.keyboard.press(String(cell));
   await expect(page.locator('.khadok-lift-quiz')).toHaveCount(0);
   await page.reload();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.locator('.khadok-lift-quiz')).toBeVisible();
-  await expect(page.locator('[data-quiz-slot][aria-disabled=true]')).toHaveCount(0);
+  await expect(page.locator('[data-hop-cell]')).toHaveCount(8);
   expect((await saved(page)).lift.quiz.order).toEqual(q.order);
   expect((await saved(page)).lift.quiz.answered).toBe(1);
   await answer(page);
@@ -315,12 +311,14 @@ test('every saved/new question and translated reply fits small portrait and land
           expect(bounds!.x).toBeGreaterThanOrEqual(0);
           expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1);
           expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height + 1);
-          for (let slot = 0; slot < 3; slot++) {
-            const b = page.locator(`[data-quiz-slot="${slot}"]`);
+          await expect(page.locator('.khadok-lift-quiz h2')).toContainText(
+            liftQuestions[id].question[lang as 'bn' | 'en'].slice(0, 12));
+          for (let cell = 1; cell <= 8; cell++) {
+            const b = page.locator(`[data-hop-cell="${cell}"]`);
             await expect(b).toHaveAccessibleName(
-              liftQuestions[id].answers[slot][lang as 'bn' | 'en'],
-            );
-            expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+              lang === 'bn' ? `${'১২৩৪৫৬৭৮'[cell-1]} নম্বর ঘর` : `Cell ${cell}`);
+            expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(
+              viewport.height > viewport.width ? 44 : 30);
           }
           await expect(page.locator('.khadok-quiz-hint')).toContainText(
             lang === 'bn' ? 'স্কেলেটন তানিশা' : 'Skeleton Tanisha',

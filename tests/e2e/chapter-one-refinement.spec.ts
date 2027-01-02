@@ -156,10 +156,10 @@ test('sound trail exits safely, wrong choices preserve progress, and pause/setti
   await page.keyboard.down('ArrowRight');
   await page.waitForFunction(() => {const s=window.__DECODIFY__!.scene.getScene('Khadok') as any;if(s.player.x<2650)return false;window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowRight'}));return true;});
   await page.keyboard.up('ArrowRight');await page.keyboard.press('e');
-  await page.getByRole('button',{name:'Try Saiful’s sound trail'}).click();
-  await page.getByRole('button',{name:'Start guided practice'}).click();
+  await page.getByRole('button',{name:'Play Kanamachhi with Saiful'}).click();
+  await page.getByRole('button',{name:'Tie the gamchha — listen'}).click();
   await page.locator('button[data-sound="bell"]').click();
-  await expect(page.locator('.khadok-trail-feedback')).toContainText('Your correct steps are safe');
+  await expect(page.locator('.khadok-trail-feedback')).toContainText('right touches are safe');
   const state=()=>page.evaluate(()=>{const s=window.__DECODIFY__!.scene.getScene('Khadok') as any;return [s.trail.phase,s.trail.practice,s.rhythm.hits,s.rhythm.misses];});
   await page.keyboard.press('p');
   const frozen=await state();

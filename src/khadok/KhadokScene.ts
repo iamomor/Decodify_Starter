@@ -14,7 +14,7 @@ import { MARKET_TEXTURE, marketElevation, YARD_TEXTURE, yardElevation } from './
 import { marketMaterials } from './marketMaterials';
 import { chapterOneCast as castAssets, castPortraits, saifulExpressions } from './castAssets';
 import { SoundTrail, trailSounds, type TrailSound } from './SoundTrail';
-import { soundTrailView } from './soundTrailView';
+import { soundTrailView, stallOrder } from './soundTrailView';
 import { chapterPreferences } from './preferences';
 import { settingsView } from './settingsView';
 import { chapterLoading } from './chapterLoading';
@@ -794,9 +794,12 @@ export class KhadokScene extends GameScene {
     };
     bind('E', () => this.interact());
     bind('F',()=>this.slide());
-    for (const [i, sound] of trailSounds.entries()) {
-      bind(['ONE', 'TWO', 'THREE'][i], () => this.chooseTrailSound(sound));
-      bind('NUMPAD_' + ['ONE', 'TWO', 'THREE'][i], () => this.chooseTrailSound(sound));
+    for (const i of [0, 1, 2]) {
+      // Keys follow the visible stall position, which rotates per latch.
+      const pick = () => this.chooseTrailSound(
+        (this.trail.practice ? trailSounds : stallOrder[this.rhythm.round % 3])[i]);
+      bind(['ONE', 'TWO', 'THREE'][i], pick);
+      bind('NUMPAD_' + ['ONE', 'TWO', 'THREE'][i], pick);
     }
     bind('H', () => this.hint());
     bind('Q', () => this.echoMeow());
@@ -1075,6 +1078,7 @@ export class KhadokScene extends GameScene {
       (sound) => this.chooseTrailSound(sound),
       () => this.advanceSoundTrail(),
       () => { this.usedUntimed = true; this.saveRhythm(); },
+      (sound) => this.streetAudio.trailSound(sound),
     );
     this.ui.showPanel(
       t('trailTitle'),
@@ -1088,6 +1092,7 @@ export class KhadokScene extends GameScene {
 
   private leaveSoundTrail(): void {
     if (this.mode !== 'rhythm') return;
+    this.trail.beginInput();
     this.saveRhythm();
     this.mode = 'playing';
     input.releaseAll();
@@ -1098,7 +1103,8 @@ export class KhadokScene extends GameScene {
     if (this.mode !== 'rhythm') return;
     if (this.trail.phase === 'ready') this.trail.start();
     else this.trail.next();
-    this.trailView?.refresh();
+    if (this.trail.phase === 'input') this.trailView?.beginListening();
+    else this.trailView?.refresh();
   }
 
   private setSaifulMood(frame: number, hold = 0): void {

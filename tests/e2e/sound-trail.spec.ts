@@ -20,15 +20,17 @@ test('sound trail supports keyboard-only objects and explicit next steps without
   const errors:string[]=[];page.on('pageerror', e=>errors.push(e.message));
   await openTrail(page);
   await page.keyboard.press('Enter'); // focused practice button, one DOM action
+  await expect(page.locator('.khadok-kanamachhi')).toHaveAttribute('data-phase','input',{timeout:10000});
   await page.keyboard.press('2',{delay:70});
-  await expect(page.locator('.khadok-trail-feedback')).toContainText('That object is different');
+  await expect(page.locator('.khadok-trail-feedback')).toContainText('wrong stall');
   await page.keyboard.press('1',{delay:70});
-  await expect(page.getByRole('button',{name:'Next trail'})).toBeFocused();
+  await expect(page.getByRole('button',{name:'Next latch — listen'})).toBeFocused();
   await page.waitForTimeout(700);
-  await expect(page.getByRole('button',{name:'Next trail'})).toBeFocused();
+  await expect(page.getByRole('button',{name:'Next latch — listen'})).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(page.locator('.khadok-kanamachhi')).toHaveAttribute('data-phase','input',{timeout:10000});
   for (const key of ['1','2','3']) await page.keyboard.press(key,{delay:70});
-  await expect(page.locator('.khadok-trail-feedback')).toContainText('One latch opened');
+  await expect(page.locator('.khadok-trail-feedback')).toContainText('Latch open');
   expect(await page.evaluate(()=>{const s=window.__DECODIFY__!.scene.getScene('Khadok') as any;return [s.rhythm.round,s.rhythm.hits];})).toEqual([1,0]);
   // Revisit the same DOM event to cover a queued-event replay across a UI change.
   await page.evaluate(() => {
@@ -58,7 +60,7 @@ test('Saiful conversations pause and resume their line, then release walking and
   await expect(page.getByRole('heading',{name:'Paused',exact:true})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(greeting).toBeVisible();
-  await page.getByRole('button',{name:'Try Saiful’s sound trail',exact:true}).click();
+  await page.getByRole('button',{name:'Play Kanamachhi with Saiful',exact:true}).click();
   for(let i=0;i<13;i++)await rhythmTap(page);
   await expect(page.getByText('You’re a pro! The shutter’s open.',{exact:false})).toBeVisible();
   await page.keyboard.press('p');
@@ -82,8 +84,8 @@ test('partly solved legacy checkpoint can reopen and finish the replacement with
     if (!localStorage.getItem('khadok.street-checkpoint.v1')) localStorage.setItem('khadok.street-checkpoint.v1',JSON.stringify({tile:{x:78,y:13},fish:[0,1],helpedLocalCat:true,solvedRhythm:false,rhythm:{round:1,hits:2,misses:1,assisted:true}}));
   });
   await openTrail(page);
-  await expect(page.getByRole('button',{name:'Continue this trail'})).toBeVisible();
-  await page.getByRole('button',{name:'Continue this trail'}).click();
+  await expect(page.getByRole('button',{name:'Tie the gamchha — listen again'})).toBeVisible();
+  await page.getByRole('button',{name:'Tie the gamchha — listen again'}).click();
   await expect(page.locator('[aria-current="step"]')).toHaveAttribute('data-sound','bell');
   await page.getByRole('button',{name:'Return to street'}).click();
   await page.reload();await page.locator('.khadok-menu nav button').nth(1).click();
@@ -91,8 +93,8 @@ test('partly solved legacy checkpoint can reopen and finish the replacement with
   await page.keyboard.down('ArrowRight');
   await page.waitForFunction(()=>{const s=window.__DECODIFY__!.scene.getScene('Khadok') as any;if(s.player.x<2650)return false;window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowRight'}));return true;});
   await page.keyboard.up('ArrowRight');await page.keyboard.press('e');
-  await page.getByRole('button',{name:'Try Saiful’s sound trail'}).click();
-  await page.getByRole('button',{name:'Continue this trail'}).click();
+  await page.getByRole('button',{name:'Play Kanamachhi with Saiful'}).click();
+  await page.getByRole('button',{name:'Tie the gamchha — listen again'}).click();
   for(let i=0;i<7;i++)await rhythmTap(page);
   await expect(page.getByText('You’re a pro! The shutter’s open.')).toBeVisible();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('khadok.street-checkpoint.v1')!))).toMatchObject({fish:[0,1],helpedLocalCat:true,solvedRhythm:true});
@@ -104,7 +106,7 @@ test('mobile Bangla sound trail finishes through touch, scrolls safely and resto
   await openTrail(page,'bn');
   await page.locator('.khadok-trail-next').tap();
   await page.locator('button[data-sound="bell"]').tap();
-  await expect(page.locator('.khadok-trail-feedback')).toContainText('আগের ঠিক ধাপগুলো রাখা আছে');
+  await expect(page.locator('.khadok-trail-feedback')).toContainText('ঠিক ছোঁয়াগুলো রাখা আছে');
   await page.locator('button[data-sound="tin"]').tap();
   await page.locator('.khadok-trail-next').tap();
   await fs.mkdir('docs/khadok/sound-trail-qa',{recursive:true});

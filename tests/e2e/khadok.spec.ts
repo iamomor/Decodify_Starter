@@ -12,7 +12,7 @@ async function enterStreet(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Play Chapter 1', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The Smell of Destiny', level: 2 })).toBeVisible();
   await page.getByRole('button', { name: 'Skip opening' }).click();
-  await expect(page.getByText('Find Saiful and learn the shutter’s sound trail.')).toBeVisible();
+  await expect(page.getByText('Find Saiful and play Kanamachhi for the shutter.')).toBeVisible();
   await page.waitForFunction(() =>
     Boolean(
       (window.__DECODIFY__?.scene.getScene('Khadok') as GameScene)?.player?.body.blocked.down,
@@ -117,8 +117,8 @@ test('keyboard playthrough clears chapter one offline and unlocks Echo Meow sepa
     encounter.getByText('Mimo! Want me to open the shutter?', { exact: false }),
   ).toBeVisible();
   await expect(encounter.getByText(en.saifulExplains, { exact: false })).toBeVisible();
-  await encounter.getByRole('button', { name: 'Try Saiful’s sound trail' }).click();
-  const rhythm = page.getByRole('dialog', { name: 'Saiful’s Sound Trail' });
+  await encounter.getByRole('button', { name: 'Play Kanamachhi with Saiful' }).click();
+  const rhythm = page.getByRole('dialog', { name: 'Saiful’s Kanamachhi' });
   await expect(rhythm).toBeVisible();
   await startRhythm(page, true);
   for (let i = 0; i < 3; i++) await rhythmTap(page, true);
@@ -235,11 +235,11 @@ test('Bangla sound trail survives pause and saves mastery without hints', async 
   await page.keyboard.down('ArrowRight');
   await stopAt(page, 2665);
   await page.keyboard.press('e');
-  await page.getByRole('button', { name: 'সাইফুলের শব্দের পথে খেলো' }).click();
+  await page.getByRole('button', { name: 'সাইফুলের সঙ্গে কানামাছি খেলো' }).click();
   await page.keyboard.press('p');
   await expect(page.getByRole('dialog', { name: 'বিরতি' })).toBeVisible();
   await page.keyboard.press('p');
-  await expect(page.getByRole('dialog', { name: 'সাইফুলের শব্দের পথ' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'সাইফুলের কানামাছি' })).toBeVisible();
   await page.locator('.khadok-trail-next').click();
   await rhythmTap(page);
   for (let i = 0; i < 12; i++) {
