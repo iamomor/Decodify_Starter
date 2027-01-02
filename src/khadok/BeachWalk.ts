@@ -11,16 +11,25 @@ type Part = { z: number; paint: () => void };
 const gold = ['#ffc875', '#b96026', '#512613'];
 const cream = ['#fff7df', '#e6cdae', '#89664c'];
 const stripe = ['#be632e', '#85401e', '#401e14'];
-const cards = () => [
-  [t('coxLocation'), t('coxLine')],
-  ['WeCantCode', t('credits')],
-  ['Md. Iftee Raiyan', 'Developed by'],
-  ['Mohd. Omor Faruk', 'Alongside'],
-  ['Ahnaf Chowdhury', 'Alongside'],
-  ['Apurbo Kumar Shill', 'Alongside'],
-  ['East West University', 'Computer Science and Engineering · Bangladesh'],
-  ['roni8090', 'Music · 342226'],
-  [t('coxThanks'), t('coxTogether')],
+type CreditCard = { role: string; name: string; note?: string; kind: string };
+// Proper credits: role above name on every card, roles localized. The music
+// card keeps only what is known — artist name and track id, no invented
+// title or licence.
+const cards = (): CreditCard[] => [
+  { role: t('coxLine'), name: t('coxLocation'), kind: 'place' },
+  { role: t('credits'), name: 'WeCantCode', kind: 'team' },
+  { role: t('creditDevelopedBy'), name: 'Md. Iftee Raiyan', kind: 'person' },
+  { role: t('creditAlongside'), name: 'Mohd. Omor Faruk', kind: 'person' },
+  { role: t('creditAlongside'), name: 'Ahnaf Chowdhury', kind: 'person' },
+  { role: t('creditAlongside'), name: 'Apurbo Kumar Shill', kind: 'person' },
+  { role: t('creditInstitutionRole'), name: 'East West University', kind: 'person' },
+  {
+    role: t('creditMusic'),
+    name: 'roni8090',
+    note: t('creditTrack', { id: 342226 }),
+    kind: 'music',
+  },
+  { role: t('coxTogether'), name: t('coxThanks'), kind: 'thanks' },
 ];
 export class BeachWalk {
   readonly el = document.createElement('section');
@@ -30,6 +39,8 @@ export class BeachWalk {
   private c = this.canvas.getContext('2d')!;
   private title = document.createElement('strong');
   private sub = document.createElement('span');
+  private note = document.createElement('small');
+  private ornament = document.createElement('span');
   private card = document.createElement('div');
   private aside = document.createElement('p');
   // Alpha bounds in source pixels, measured once for the bundled 1254px sheets.
@@ -64,7 +75,12 @@ export class BeachWalk {
     }
     this.el.className = 'cox-film';
     this.el.style.backgroundImage = 'url(' + beach + ')';
-    this.card.append(this.sub, this.title);
+    this.card.className = 'cox-credit';
+    this.sub.className = 'cox-role';
+    this.note.className = 'cox-note';
+    this.ornament.className = 'cox-ornament';
+    this.ornament.setAttribute('aria-hidden', 'true');
+    this.card.append(this.sub, this.title, this.ornament, this.note);
     this.aside.className = 'cox-aside';
     this.aside.setAttribute('role', 'status');
     this.el.append(this.canvas, this.card, this.aside);
@@ -99,12 +115,22 @@ export class BeachWalk {
     }
     if (idx !== this.index) {
       this.index = idx;
-      this.title.textContent = this.lines[idx][0];
-      this.sub.textContent = this.lines[idx][1];
+      const line = this.lines[idx];
+      this.title.textContent = line.name;
+      this.sub.textContent = line.role;
+      this.note.textContent = line.note ?? '';
+      this.note.hidden = !line.note;
+      this.card.dataset.kind = line.kind;
     }
+    // Each card fades in with a gentle rise; the final thanks card holds.
+    // Reduced motion keeps the fade only, with no movement.
+    const entry = Math.min(1, (beat - idx) * 6);
     this.card.style.opacity = String(
-      Math.min(1, (beat - idx) * 6, idx === 8 ? 1 : (idx + 1 - beat) * 6),
+      Math.min(entry, idx === 8 ? 1 : (idx + 1 - beat) * 6),
     );
+    this.card.style.transform = reduced
+      ? ''
+      : `translateY(${((1 - entry) * 16).toFixed(1)}px)`;
     this.el.style.opacity = String(Math.min(1, sec / 1.4));
     const c = this.c;
     c.setTransform(k, 0, 0, k, 0, 0);

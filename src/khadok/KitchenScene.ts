@@ -778,39 +778,117 @@ export class KitchenScene extends GameScene {
         for (const dx of [-45, 0, 45])
           this.fx.lineBetween(this.state.aimX + dx, 428, this.state.aimX + dx, 440);
       } else if (warning) {
-        // Sweep/pair lane: shaded floor band the wave will travel along.
+        // Sweep/pair lane: shaded floor band the wave will travel along,
+        // with left-pointing chevrons showing its direction of travel.
         this.fx.fillStyle(0xd6452b, 0.45 * pulse).fillRect(180, 424, 755, 26);
         this.fx.lineStyle(4, 0x5a1f14, 0.85).lineBetween(180, 449, 935, 449);
         this.fx.lineStyle(3, 0xffb03a, pulse).lineBetween(180, 445, 935, 445);
         this.fx.lineStyle(4, 0xffb03a, 0.95 * pulse);
-        for (let x = 220; x < 935; x += 90) this.fx.lineBetween(x, 428, x - 14, 442);
+        for (let x = 235; x < 935; x += 90) {
+          this.fx.lineBetween(x, 428, x - 15, 437);
+          this.fx.lineBetween(x - 15, 437, x, 446);
+        }
       }
       for (const w of this.encounter.waves) {
-        // Broom wave: solid bright crescent with dark rim and motion trail,
-        // tall enough to see coming (was a thin brown outline on pale tile).
-        this.fx.fillStyle(0xffb03a, 0.25).fillEllipse(w.x + 34, 436, 64, 30);
-        this.fx.fillStyle(0xff8a2a, 0.95).fillEllipse(w.x, 432, 58, 36);
-        this.fx.lineStyle(4, 0x5a1f14, 0.95).strokeEllipse(w.x, 432, 58, 36);
-        this.fx.fillStyle(0xffe2a8, 0.95).fillEllipse(w.x - 8, 426, 26, 16);
-        this.fx.lineStyle(4, 0xfff3d0, 0.95).lineBetween(w.x + 10, 414, w.x + 40, 404);
-        this.fx.lineStyle(3, 0xffb03a, 0.8).lineBetween(w.x + 16, 448, w.x + 48, 448);
+        // Broom-dust crescent sweeping left from Lady Don: a layered amber
+        // bow (dark rim, danger-orange body, pale leading edge) with straw
+        // bristle streaks and dust trailing behind it. Same centre and
+        // crossing geometry as before; only the drawing changed.
+        const cy = 430;
+        const breathe = reduced ? 1 : 1 + 0.035 * Math.sin(time / 115 + w.id * 1.7);
+        const crescent = (lead: number, bow: number, half: number, thick: number) => {
+          const pts: { x: number; y: number }[] = [];
+          for (let i = 0; i <= 12; i++) {
+            const t = -1 + i / 6;
+            pts.push({ x: w.x + lead + bow * t * t, y: cy + half * breathe * t });
+          }
+          for (let i = 12; i >= 0; i--) {
+            const t = -1 + i / 6;
+            pts.push({
+              x: w.x + lead + thick + (bow - thick + 4) * t * t,
+              y: cy + half * breathe * t,
+            });
+          }
+          return pts;
+        };
+        // Soft dust shadow on the tiles, then trailing dust motes.
+        this.fx.fillStyle(0x8a4a1e, 0.22).fillEllipse(w.x + 16, 452, 96, 12);
+        for (let i = 0; i < 11; i++) {
+          const drift = reduced ? 0 : ((time / 14 + i * 23 + w.id * 37) % 46);
+          const px = w.x + 14 + ((i * 29 + w.id * 13) % 58) + drift * 0.55;
+          const py = cy - 24 + ((i * 17 + w.id * 7) % 48) + (reduced ? 0 : Math.sin(time / 160 + i) * 2);
+          this.fx
+            .fillStyle(i % 3 ? 0xffd38d : 0xd98a4a, 0.28 + 0.07 * (i % 4))
+            .fillCircle(px, py, 2.5 + (i % 4) * 1.2);
+        }
+        // Bristle streaks fanning out behind the bow (to the right).
+        for (let i = -3; i <= 3; i++) {
+          const wiggle = reduced ? 0 : Math.sin(time / 95 + i * 1.3 + w.id) * 2.5;
+          this.fx
+            .lineStyle(i % 2 ? 3 : 4, i % 2 ? 0xb96026 : 0xffd38d, 0.9)
+            .lineBetween(
+              w.x - 8,
+              cy + i * 8.5 * breathe,
+              w.x + 48 + (3 - Math.abs(i)) * 8,
+              cy + i * 13 * breathe + wiggle,
+            );
+        }
+        // Layered crescent: dark rim, danger body, warm mid, pale edge.
+        this.fx.fillStyle(0x5a1f14, 0.95).fillPoints(crescent(-44, 32, 37, 34), true);
+        this.fx.fillStyle(0xd6452b, 0.96).fillPoints(crescent(-41, 31, 35, 30), true);
+        this.fx.fillStyle(0xff8a2a, 0.96).fillPoints(crescent(-40, 30, 33, 24), true);
+        this.fx.fillStyle(0xffb03a, 0.95).fillPoints(crescent(-39, 29, 30, 17), true);
+        this.fx.fillStyle(0xffe2a8, 0.95).fillPoints(crescent(-38, 28, 25, 9), true);
+        // Swept arcs echoing the bow, like dust curling off the broom.
+        this.fx.lineStyle(3, 0xfff3d0, 0.75);
+        for (const [r, a0, a1] of [
+          [52, -0.85, 0.85],
+          [64, -0.65, 0.65],
+        ] as const) {
+          this.fx.beginPath();
+          this.fx.arc(w.x + 12, cy, r * breathe, Math.PI + a0, Math.PI + a1, false);
+          this.fx.strokePath();
+        }
       }
       if (this.encounter.pattern === 1 && this.encounter.attacking) {
-        // Overhead strike column: strong fill + edges matching |dx|<65.
+        // Overhead strike column: strong fill + edges matching |dx|<65,
+        // with downward chevrons showing where the broom comes down.
         this.fx.fillStyle(0xd6452b, 0.34).fillRoundedRect(this.state.aimX - 65, 318, 130, 130, 9);
         this.fx.lineStyle(4, 0xffb03a, 0.95)
           .lineBetween(this.state.aimX - 65, 320, this.state.aimX - 65, 448)
           .lineBetween(this.state.aimX + 65, 320, this.state.aimX + 65, 448);
-        this.fx.lineStyle(3, 0xfff3d0, 0.9);
-        for (const dx of [-40, 0, 40])
-          this.fx.lineBetween(this.state.aimX + dx, 330, this.state.aimX + dx - 10, 380);
+        this.fx.lineStyle(4, 0xfff3d0, 0.9);
+        for (const y of [336, 368, 400]) {
+          this.fx.lineBetween(this.state.aimX - 26, y, this.state.aimX, y + 16);
+          this.fx.lineBetween(this.state.aimX, y + 16, this.state.aimX + 26, y);
+        }
       }
     }
     for (const s of this.shots) {
+      // Thrown fish: small silhouette (forked tail, fin, gill, eye) flying
+      // head-first to the right, same centre and hit test as before.
+      const wag = reduced ? 0 : Math.sin(time / 70 + s.id * 2.1) * 2;
+      const body = [
+        { x: s.x + 15, y: s.y },
+        { x: s.x + 6, y: s.y - 6 },
+        { x: s.x - 6, y: s.y - 5 },
+        { x: s.x - 11, y: s.y - 2 },
+        { x: s.x - 11, y: s.y + 2 },
+        { x: s.x - 6, y: s.y + 5 },
+        { x: s.x + 6, y: s.y + 6 },
+      ];
       this.fx
-        .fillStyle(0xecc67c)
-        .fillEllipse(s.x, s.y, 23, 10)
-        .fillTriangle(s.x - 10, s.y, s.x - 19, s.y - 7, s.x - 19, s.y + 7);
+        .fillStyle(0xc98a3a)
+        .fillTriangle(s.x - 10, s.y, s.x - 20, s.y - 8 + wag, s.x - 17, s.y)
+        .fillTriangle(s.x - 10, s.y, s.x - 17, s.y, s.x - 20, s.y + 8 + wag)
+        .fillTriangle(s.x - 1, s.y - 5, s.x + 4, s.y - 10, s.x + 7, s.y - 4);
+      this.fx.fillStyle(0xecc67c).fillPoints(body, true);
+      this.fx.lineStyle(1.5, 0x8a5a24, 0.9).strokePoints(body, true);
+      this.fx.lineStyle(1.5, 0xb97f35, 0.9);
+      this.fx.beginPath();
+      this.fx.arc(s.x + 5, s.y, 4.5, -1.1, 1.1, false);
+      this.fx.strokePath();
+      this.fx.fillStyle(0x3a2410).fillCircle(s.x + 9, s.y - 1.5, 1.6);
     }
     if (!reduced) {
       for (const q of this.puffs) {
