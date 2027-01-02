@@ -344,6 +344,17 @@ export class LobbyScene extends GameScene {
       this.paused ? 'paused' : this.completed ? 'complete' : this.dialog ? 'dialogue' : 'playing',
     );
     if (this.dialog) return;
+    // Step 6 smart chip target by task phase; unknown = no arrow.
+    this.ui.updateGuidance(
+      { x: this.player.x, y: this.player.y },
+      this.practice ? undefined
+        : !this.paperwork ? { x: 340, y: this.player.y }
+        : !this.opened ? { x: 686, y: this.player.y }
+        : this.carried !== undefined ? { x: parcels[this.carried].shelf, y: this.player.y }
+        : this.sorted.size < parcels.length
+          ? { x: parcels.find((_, i) => !this.sorted.has(i))!.pickup, y: this.player.y }
+          : { x: 2050, y: this.player.y },
+    );
     const previousX = this.player.x;
     const wasPouncing = (this.player as KhadokPlayer).pounce.active;
     const oldCooldown = (this.player as KhadokPlayer).pounce.cooldownMs;

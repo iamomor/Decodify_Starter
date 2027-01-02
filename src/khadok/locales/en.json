@@ -724,5 +724,6 @@
   "recapEmpty": "No story lines yet this session.",
   "skippedRecap": "Skipped — read it anytime in Pause → Recap.",
   "quizCorrectTwo": "Tanjo: Spot on, fish boss! Next floor, next adda!",
-  "quizCorrectThree": "Tanjo: Ha! Certified Khadok brain. Keep going!"
+  "quizCorrectThree": "Tanjo: Ha! Certified Khadok brain. Keep going!",
+  "chipDistanceUnit": "m"
 }

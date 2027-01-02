@@ -285,6 +285,17 @@ export class KhadokScene extends GameScene {
     if (this.mode !== 'playing') return;
     this.updateStreetObstacles(delta);
     const talkTarget = this.nearbySpeaker();
+    // Step 6 smart chip target: Saiful -> gate resonator -> yard exit.
+    this.ui.updateGuidance(
+      { x: this.player.x, y: this.player.y },
+      !this.run.solvedRhythm
+        ? this.level.tileToWorld(saifulTile.x, saifulTile.y)
+        : !this.run.gateOpened && this.resonator
+          ? { x: this.resonator.x, y: this.resonator.y }
+          : this.level.goal
+            ? { x: this.level.goal.x, y: this.level.goal.y }
+            : undefined,
+    );
     const gateNear = Boolean(this.resonator && this.near(this.resonator, 140));
     this.ui.root.toggleAttribute('data-gate-cue', gateNear);
     const echoNear =

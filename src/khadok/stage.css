@@ -536,3 +536,18 @@ html .khadok-interface .khadok-panel:not([data-recap='true']) .khadok-card:not(:
 @media (max-height:500px) and (orientation:landscape){
   .khadok-caption.khadok-bubble{max-width:min(17rem,46vw);font-size:.88rem;padding:.45rem .65rem}
 }
+
+/* Step 6 smart objective chip: fade in exploration, pulse/trail only
+   after no-progress escalation. Guidance text is part of chip. */
+.khadok-objective-chip{transition:opacity .6s ease}
+.khadok-objective-chip.khadok-chip-faded{opacity:.55}
+.khadok-objective-chip:focus-visible,.khadok-objective-chip:hover{opacity:1}
+@keyframes khadok-chip-pulse{0%,100%{box-shadow:0 0 0 0 #e6b97700}50%{box-shadow:0 0 0 4px #e6b97788}}
+.khadok-objective-chip.khadok-chip-pulse{animation:khadok-chip-pulse 1.2s ease-in-out infinite;opacity:1}
+.khadok-ghost-trail{display:flex;gap:.45rem;padding:.15rem .7rem;align-items:center}
+.khadok-ghost-trail[hidden]{display:none}
+.khadok-ghost-trail i{width:7px;height:7px;border-radius:50%;background:#e6b977;opacity:.25}
+.khadok-ghost-trail i:nth-child(2){opacity:.55}.khadok-ghost-trail i:nth-child(3){opacity:.9}
+.khadok-ghost-trail[data-dir="←"]{flex-direction:row-reverse}
+@media (prefers-reduced-motion:reduce){.khadok-objective-chip{transition:none}.khadok-objective-chip.khadok-chip-pulse{animation:none;outline:2px solid #e6b977}}
+.khadok-interface[data-reduced-motion="true"] .khadok-objective-chip.khadok-chip-pulse{animation:none;outline:2px solid #e6b977}

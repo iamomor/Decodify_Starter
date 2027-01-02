@@ -38,6 +38,7 @@ import {
   type QueuedCaption,
   type TextSurfaceVisibility,
 } from './textSurface';
+import { SmartChip } from './smartChip';
 
 type TouchIntent = 'left' | 'right' | 'jump';
 
@@ -75,6 +76,12 @@ export class StreetOverlay {
   private objectiveFullText = '';
   private objectiveSource?: { key: string; values?: Record<string, string | number> };
   private objectiveExpanded = false;
+  private readonly smartChip = new SmartChip();
+  private guidanceText = '';
+  private guidancePlayer?: {x:number;y:number};
+  private guidanceTarget?: {x:number;y:number};
+  private chipNow = 0;
+  private readonly ghostTrail = document.createElement('div');
   private tutorialDesired = false;
   private bossCueDesired = false;
   private currentCaption?: QueuedCaption;
@@ -210,6 +217,10 @@ export class StreetOverlay {
     this.objectiveAnnouncer.className = 'khadok-visually-hidden';
     this.objectiveAnnouncer.setAttribute('aria-live', 'polite');
     this.objectiveAnnouncer.setAttribute('aria-atomic', 'true');
+    this.ghostTrail.className = 'khadok-ghost-trail';
+    this.ghostTrail.setAttribute('aria-hidden','true');
+    this.ghostTrail.hidden = true;
+    this.ghostTrail.append(document.createElement('i'),document.createElement('i'),document.createElement('i'));
     this.caption.className = 'khadok-caption';
     this.caption.setAttribute('role', 'status');
     this.caption.hidden = true;
@@ -232,7 +243,7 @@ export class StreetOverlay {
     this.lives.className = 'khadok-lives';
     this.lives.hidden = true;
     this.lives.setAttribute('role', 'status');
-    card.append(title, this.objective, this.objectiveAnnouncer, this.fish, this.lives, this.tutorial);
+    card.append(title, this.objective, this.ghostTrail, this.objectiveAnnouncer, this.fish, this.lives, this.tutorial);
     const stats=document.createElement('div');stats.className='khadok-campaign-stats';
     this.earnedFish.className='khadok-earned-fish';this.mode.className='khadok-mode';
     stats.append(this.earnedFish,this.mode);card.append(stats);
@@ -611,7 +622,7 @@ export class StreetOverlay {
   private setObjective(text: string, announce = true): void {
     if (text === this.objectiveFullText) return;
     this.objectiveFullText = text;
-    if (announce) this.objectiveExpanded = false;
+    if (announce) { this.objectiveExpanded = false; this.smartChip.objectiveChanged(this.chipNow); }
     this.renderObjectiveChip();
     if (text && announce) {
       // Clear first so a repeated objective is still announced.
@@ -625,12 +636,33 @@ export class StreetOverlay {
   private renderObjectiveChip(): void {
     const full = this.objectiveFullText;
     const label = this.objectiveExpanded ? full : objectiveChipLabel(full);
-    const text = full ? '◎ ' + label : '';
+    const text = full ? '◎ ' + label + this.guidanceText : '';
     if (this.objective.textContent !== text) this.objective.textContent = text;
     this.objective.setAttribute('aria-expanded', String(this.objectiveExpanded));
     this.objective.setAttribute('aria-label', full);
     this.objective.dataset.expandable = String(objectiveNeedsExpand(full));
     this.applyTextSurfaces();
+  }
+
+
+  /** Step 6: scenes report positions each frame; unknown target = no arrow. */
+  updateGuidance(player?: {x:number;y:number}, target?: {x:number;y:number}): void {
+    this.guidancePlayer = player; this.guidanceTarget = target;
+    this.applyGuidance();
+  }
+  noteObjectiveProgress(): void { this.smartChip.noteProgress(this.chipNow); this.applyGuidance(); }
+  private applyGuidance(): void {
+    const g = this.smartChip.update(this.chipNow, this.guidancePlayer, this.guidanceTarget);
+    const next = g.arrow ? ` ${g.arrow} ${g.distanceM}${t('chipDistanceUnit')}` : '';
+    const faded = g.faded && !this.objectiveExpanded;
+    if (next !== this.guidanceText) { this.guidanceText = next; this.renderObjectiveChip(); }
+    this.objective.dataset.guidance = g.arrow ? 'on' : 'off';
+    this.objective.dataset.hint = g.hint;
+    this.objective.classList.toggle('khadok-chip-faded', faded);
+    this.objective.classList.toggle('khadok-chip-pulse', g.hint !== 'none');
+    const trail = g.hint === 'trail' && !this.objective.hidden;
+    if (this.ghostTrail.hidden === trail) this.ghostTrail.hidden = !trail;
+    this.ghostTrail.dataset.dir = g.arrow;
   }
 
   /**
@@ -858,6 +890,8 @@ export class StreetOverlay {
   }
 
   tick(delta: number): void {
+    this.chipNow += Math.min(delta, 100);
+    if (this.panel.hidden) this.applyGuidance();
     if(this.fireHeld)this.fireAction?.();
     this.updateCampaignStats();
     if (
