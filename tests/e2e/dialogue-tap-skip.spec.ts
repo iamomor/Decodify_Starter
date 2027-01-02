@@ -20,15 +20,8 @@ async function startChapterOneIntro(page: Page, lang = 'en') {
 test('tap anywhere advances dialogue; release does not move the cat', async ({ page }) => {
   await startChapterOneIntro(page);
   await expect(page.locator('.khadok-tap-hint')).toBeVisible();
-  const titleBefore = await page.locator('.khadok-panel h2').textContent();
   await page.waitForTimeout(400); // past the 250ms open-lock
-  // Tap on the panel backdrop, away from any button.
-  await page.locator('.khadok-panel').tap({ position: { x: 30, y: 60 } });
-  await expect
-    .poll(() => page.locator('.khadok-panel h2').textContent())
-    .not.toBe(titleBefore);
-  // Second tap starts the chapter; gameplay begins, cat unmoved by taps.
-  await page.waitForTimeout(400);
+  // Step 4: one opening card; tap anywhere starts the chapter.
   await page.locator('.khadok-panel').tap({ position: { x: 30, y: 60 } });
   await expect(page.locator('.khadok-panel')).toBeHidden();
   await expect(page.locator('.khadok-objective-chip')).toBeVisible();
@@ -110,15 +103,14 @@ test('hold-to-skip skips a dialogue sequence into recap; short tap does not', as
   await expect(page.locator('.khadok-panel')).toContainText('Synthetic line 3');
 });
 
-test('explicit opening skip records the unseen second intro panel in recap', async ({ page }) => {
+test('explicit opening skip records all intro lines in recap', async ({ page }) => {
   await startChapterOneIntro(page);
   await page.getByRole('button', { name: 'Skip opening' }).tap();
   await expect(page.locator('.khadok-objective-chip')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Recap', exact: true }).tap();
-  // Panel 2 ("Follow the scent") was never shown, but its story lines
-  // must be recoverable — absence here is a failure, not a skip.
-  await expect(page.locator('.khadok-panel')).toContainText('Follow the scent');
+  // Step 4: single opening card; every intro line must be recoverable.
+  await expect(page.locator('.khadok-panel')).toContainText('Five floors. One meal. Reasonable.');
 });
 
 test('hold-to-skip timer is cancelled when the panel changes or closes', async ({ page }) => {
@@ -150,8 +142,6 @@ test('hold-to-skip timer is cancelled when the panel changes or closes', async (
 
 test('Space release after final dialogue closes does not jump', async ({ page }) => {
   await startChapterOneIntro(page);
-  await page.waitForTimeout(400);
-  await page.keyboard.press('Space'); // advance to panel 2
   await page.waitForTimeout(400);
   const before = await page.evaluate(() => {
     const scene = window.__DECODIFY__!.scene.getScene('Khadok') as any;
@@ -360,5 +350,5 @@ test('restarting campaign without refresh clears previous run recap', async ({ p
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Recap', exact: true }).tap();
   await expect(page.locator('.khadok-panel')).not.toContainText('Previous run unique line');
-  await expect(page.locator('.khadok-panel')).toContainText('Follow the scent');
+  await expect(page.locator('.khadok-panel')).toContainText('Five floors. One meal. Reasonable.');
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CaptionQueue,
   captionDecision,
+  captionReadingMs,
   objectiveChipLabel,
   objectiveNeedsExpand,
   textSurfaceVisibility,
@@ -113,7 +114,7 @@ describe('one-text-surface policy (single source)', () => {
 });
 
 describe('caption classification: protected never discarded', () => {
-  it('protected queues behind a panel; in gameplay newest supersedes', () => {
+  it('protected queues behind panel and showing caption (Step 4B)', () => {
     expect(captionDecision('protected', true, false)).toBe('queue');
     expect(captionDecision('protected', true, true)).toBe('queue');
     expect(captionDecision('protected', false, true)).toBe('show');
@@ -124,6 +125,7 @@ describe('caption classification: protected never discarded', () => {
     expect(captionDecision('ambient', true, false)).toBe('drop');
     expect(captionDecision('ambient', true, true)).toBe('drop');
     expect(captionDecision('ambient', false, true)).toBe('show');
+    expect(captionDecision('ambient', false, true, false, true)).toBe('drop');
     expect(captionDecision('ambient', false, false)).toBe('show');
   });
 
@@ -164,5 +166,36 @@ describe('objective chip label', () => {
   it('handles empty/whitespace objectives', () => {
     expect(objectiveChipLabel('  ')).toBe('');
     expect(objectiveNeedsExpand('')).toBe(false);
+  });
+});
+
+describe('Step 4B caption sequencing + readability', () => {
+  it('protected captions queue behind a showing caption, never supersede', () => {
+    expect(captionDecision('protected', false, true, true, true)).toBe('queue');
+    expect(captionDecision('protected', false, true, false, true)).toBe('queue');
+    expect(captionDecision('protected', false, true, true, false)).toBe('show');
+    expect(captionDecision('protected', false, false)).toBe('show');
+    expect(captionDecision('protected', true, false)).toBe('queue');
+    expect(captionDecision('ambient', false, true, false, true)).toBe('drop');
+  });
+  it('lift welcome+boarding each readable at <=200wpm EN / <=170 BN', () => {
+    const en = [
+      'Skeleton Tanisha: Come on, Mimo! Tanjo’s on the speaker with his adda questions. No exam, promise.',
+      'Skeleton Tanisha: Come in, fish boss. I’ve got the door!',
+    ];
+    for (const line of en) {
+      const wpm = line.split(/\s+/).length / (captionReadingMs(line, 'en') / 60000);
+      expect(wpm).toBeLessThanOrEqual(200);
+    }
+    const bn = 'স্কেলেটন তানিশা: আয় মিমো! তানজো স্পিকারে আড্ডা জমাবে। পরীক্ষা না রে, টেনশন নিস না।';
+    expect(bn.split(/\s+/).length / (captionReadingMs(bn, 'bn') / 60000)).toBeLessThanOrEqual(170);
+    // Bangla duration exceeds a raw-char-only estimate for conjuncts
+    expect(captionReadingMs(bn, 'bn')).toBeGreaterThan(captionReadingMs(bn, 'en'));
+  });
+  it('montage pursuit segment readable', () => {
+    const line = 'Lady Don: Where are you two going? Dinner’s getting cold!';
+    // segment 13200..17500 = 4300ms
+    expect(line.split(/\s+/).length / (4300 / 60000)).toBeLessThanOrEqual(200);
+    expect(captionReadingMs(line, 'en')).toBeLessThanOrEqual(4300);
   });
 });

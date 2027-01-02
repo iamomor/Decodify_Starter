@@ -61,7 +61,7 @@ test('Khadok lobby uses Echo Meow, sorts parcels and saves the stamp', async ({ 
   await page.getByRole('button', { name: 'Try again' }).click();
   await page.getByRole('button', { name: 'Square 4' }).click();
   await page.getByRole('button', { name: 'Square 1' }).click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByText('Two hops and you are through!', { exact: false })).toBeVisible();
   await walk(662);
   await page.keyboard.down('q');
   try {
@@ -76,7 +76,7 @@ test('Khadok lobby uses Echo Meow, sorts parcels and saves the stamp', async ({ 
   await press('e');
   await page.getByRole('button', { name: 'Square 4' }).click();
   await page.getByRole('button', { name: 'Square 1' }).click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByText('Two hops and you are through!', { exact: false })).toBeVisible();
   await walk(662);
   await page.keyboard.down('q');
   try {
@@ -127,7 +127,6 @@ test('Khadok lobby uses Echo Meow, sorts parcels and saves the stamp', async ({ 
   await page.getByRole('button', { name: '◆ Diamond · Cloth' }).click();
   await page.getByRole('button', { name: '● Circle · Tea' }).click();
   await page.getByRole('button', { name: '✦ Paw star · Books' }).click();
-  await page.getByRole('button', { name: 'Stamp the form' }).click();
   await expect(page.getByText('Khadok Pounce unlocked')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('khadok.lobby-checkpoint.v1')!))).toMatchObject({ practice: true });
   await page.getByRole('button', { name: 'Try Pounce on the soft runner' }).click();
@@ -182,7 +181,7 @@ test('Bangla lobby supports touch movement, pause settings and puzzle reset on m
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
     await page.getByRole('button', { name: 'ঘর ৪', exact:true }).tap();
     await page.getByRole('button', { name: 'ঘর ১' }).tap();
-    await page.getByRole('button', { name: 'এগিয়ে চলো', exact: true }).tap();
+    await expect(page.getByText('দুই লাফেই পার', { exact: false })).toBeVisible();
     await page.keyboard.press('p');
     await page.getByRole('button', { name: 'সেটিংস', exact: true }).tap();
     await expect(page.getByRole('slider')).toHaveCount(3);

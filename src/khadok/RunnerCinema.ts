@@ -333,15 +333,8 @@ export class RunnerCinema {
     }
     if (shot.id !== 'title') {
       this.effects.fillStyle(0x0a2020, 0.06).fillRect(0, 0, w, h);
-      const caption =
-        shot.id === 'paw'
-          ? 'cinemaBeatStreet'
-          : shot.id === 'fridge'
-            ? 'cinemaBeatChicken'
-            : shot.id === 'together'
-              ? 'cinemaBeatTogether'
-              : undefined;
-      if (caption) this.showTitle(t(caption), w, h, false);
+      // Step 4: single caption system (RunnerScene bottom caption only);
+      // beat titles removed so two texts never compete. Keys kept unused.
       if (!reduced)
         for (let i = 0; i < 24; i++) {
           const x = (i * 193 + Math.floor(clock / 90) * 29) % Math.max(1, w),

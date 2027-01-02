@@ -343,13 +343,16 @@ export class LiftScene extends GameScene {
     if (this.health.remaining === 0) this.gameOver();
     else if (this.state.stage === 3) this.completion();
     else if (this.state.quiz) {
-      if (this.state.quiz.phase === 'boarding' && this.state.stage === 0)
-        this.show(
-          t('chapterFour'),
-          [t('quizLiftWelcome')],
-          [{ label: t('quizBoardTogether'), kind: 'advance', run: () => this.beginQuizRide() }],
-          'dialogue',
-        );
+      if (this.state.quiz.phase === 'boarding' && this.state.stage === 0) {
+        // Step 4B: goal stays on the objective chip (+ recap);
+        // welcome then boarding queue as essential captions, each
+        // with full reading time. Ride begins at once.
+        this.beginQuizRide(true, false);
+        this.ui.recordCaption(
+          t('quizRideGoal', { count: this.state.quiz.answered }), t('chapterFour'));
+        this.ui.sayEssential(t('quizLiftWelcome'), t('chapterFour'));
+        this.ui.sayEssential(t('quizTanishaBoarding'), t('chapterFour'));
+      }
       else this.beginQuizRide(false);
     } else if (this.state.stage === 2) {
       this.player.body.reset(610, 435);
@@ -524,7 +527,7 @@ export class LiftScene extends GameScene {
       this.save();
     }
   }
-  private beginQuizRide(reset = true) {
+  private beginQuizRide(reset = true, announceGoal = true) {
     if (!this.state.quiz) return;
     if (reset) {
       this.state.quiz.phase = 'boarding';
@@ -538,9 +541,10 @@ export class LiftScene extends GameScene {
     this.cameras.main.centerOn(830, 285);
     this.close();
     this.save();
-    this.ui.say(
-      t(reset ? 'quizTanishaBoarding' : 'quizRideGoal', { count: this.state.quiz.answered }),
-    );
+    if (announceGoal)
+      this.ui.sayEssential(
+        t('quizRideGoal', { count: this.state.quiz.answered }), t('chapterFour'));
+    this.objective();
   }
   private updateQuizRide(time: number, delta: number) {
     const q = this.state.quiz!;
@@ -808,7 +812,7 @@ export class LiftScene extends GameScene {
       this.music.gateChime(q.answered - 1);
       this.save();
       this.objective();
-      this.ui.say(t('quizCorrect'));
+      this.ui.say(t((['quizCorrect', 'quizCorrectTwo', 'quizCorrectThree'] as const)[(q.answered - 1) % 3]));
     } else {
       this.missedSlots.add(slot);
       this.quizFeedback = this.missedSlots.size === 1

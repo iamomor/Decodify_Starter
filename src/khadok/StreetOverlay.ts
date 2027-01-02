@@ -28,6 +28,7 @@ import {
   CAPTION_MIN_DISPLAY_MS,
   CaptionQueue,
   captionDecision,
+  captionReadingMs,
   objectiveChipLabel,
   objectiveNeedsExpand,
   textSurfaceVisibility,
@@ -210,6 +211,12 @@ export class StreetOverlay {
     this.caption.className = 'khadok-caption';
     this.caption.setAttribute('role', 'status');
     this.caption.hidden = true;
+    // Manual caption advance: tapping the caption moves to the next
+    // queued line (never triggers gameplay input behind it).
+    this.caption.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (this.captionQueue.length > 0) this.startNextCaption();
+    });
     this.fish.className = 'khadok-fish';
     this.tutorial.className = 'khadok-tutorial';
     this.tutorial.hidden = true;
@@ -689,7 +696,20 @@ export class StreetOverlay {
    * queues and is displayed in order.
    */
   say(text: string, portrait?: string): void {
-    this.requestCaption({ text, portrait, kind: 'protected', remainingMs: CAPTION_DISPLAY_MS });
+    this.requestCaption({ text, portrait, kind: 'protected', remainingMs: captionReadingMs(text, language) });
+  }
+
+  /**
+   * Essential narrative caption (Step 4B): queued in order, shown
+   * for its full content-aware reading duration, never superseded,
+   * and recorded once in Pause -> Recap.
+   */
+  sayEssential(text: string, recapTitle: string, portrait?: string): void {
+    this.recapLog.recordCaption(recapTextFor(recapTitle), recapTextFor(text));
+    this.requestCaption({
+      text, portrait, kind: 'protected', essential: true,
+      remainingMs: captionReadingMs(text, language),
+    });
   }
 
   /** Protected instruction caption from a locale key (see updateObjectiveKey). */
@@ -702,9 +722,22 @@ export class StreetOverlay {
       text: th(key, values),
       portrait,
       kind: 'protected',
-      remainingMs: CAPTION_DISPLAY_MS,
+      remainingMs: captionReadingMs(th(key, values), language),
       source: { key, values },
     });
+  }
+
+  /** Record an essential line in recap without showing a caption
+   * (e.g. lift goal, persistently visible on the objective chip). */
+  recordCaption(text: string, recapTitle: string): void {
+    this.recapLog.recordCaption(recapTextFor(recapTitle), recapTextFor(text));
+  }
+
+  /** Drop a queued caption whose text a panel now presents. */
+  dropQueuedCaption(text: string): void {
+    const q = this.captionQueue as unknown as { items: QueuedCaption[] };
+    q.items = q.items.filter((c) => c.text !== text);
+    if (this.currentCaption?.text === text) this.clearCaption();
   }
 
   /** Explicit scene supersede: clears the showing caption only. */
@@ -723,7 +756,7 @@ export class StreetOverlay {
       text,
       portrait,
       kind: 'ambient',
-      remainingMs: CAPTION_DISPLAY_MS,
+      remainingMs: Math.min(CAPTION_DISPLAY_MS, captionReadingMs(text, language)),
     });
     if (shown) this.ambientTarget = target;
   }
@@ -752,10 +785,17 @@ export class StreetOverlay {
   }
 
   private requestCaption(caption: QueuedCaption): boolean {
+    if (caption.kind === 'protected' && this.panel.hidden &&
+        this.currentCaption?.kind === 'ambient') {
+      this.showCaption(caption);
+      return true;
+    }
     const decision = captionDecision(
       caption.kind,
       !this.panel.hidden,
       this.currentCaption !== undefined || this.captionQueue.length > 0,
+      caption.essential === true,
+      this.currentCaption?.essential === true,
     );
     if (decision === 'drop') return false;
     if (decision === 'queue') {
@@ -831,7 +871,8 @@ export class StreetOverlay {
     this.captionTime -= step;
     if (
       this.captionTime <= 0 ||
-      (this.captionQueue.length > 0 && this.captionElapsedMs >= CAPTION_MIN_DISPLAY_MS)
+      (this.captionQueue.length > 0 && this.captionElapsedMs >= CAPTION_MIN_DISPLAY_MS &&
+        (!this.currentCaption.essential || !this.captionQueue.pending[0]?.essential))
     )
       this.startNextCaption();
   }

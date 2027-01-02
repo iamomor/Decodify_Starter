@@ -44,7 +44,10 @@ test('both running cats stay within the selected lane during desktop and touch s
       for (const dir of ['left', 'right', 'right', 'left']) {
         if (mobile) await page.locator(`[data-action="${dir}"]`).tap();
         else await page.keyboard.press(dir === 'left' ? 'ArrowLeft' : 'ArrowRight');
-        await page.waitForTimeout(350);
+        await page.waitForFunction(() => {
+          const s = window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any;
+          return Math.abs(s.model.state.lane - s.model.x) < 0.4;
+        });
         const info = await page.evaluate(() => {
           const box = (o: any) => {
             const r = o.getBounds();
@@ -133,12 +136,9 @@ test('fresh Chapter 5 has no early Vanish or dancing; rescued kitchen teaches es
     }),
   ).toBe(true);
   await page.locator('.khadok-dance-action').click();
-  await page.waitForTimeout(300);
-  expect(
-    await page.evaluate(
-      () => (window.__DECODIFY__!.scene.getScene('KhadokKitchen') as any).danceMs,
-    ),
-  ).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(
+    () => (window.__DECODIFY__!.scene.getScene('KhadokKitchen') as any).danceMs,
+  )).toBeGreaterThan(0);
   await page.keyboard.press('e');
   await page.getByRole('button', { name: 'Memories, then Part II →', exact: true }).click();
   await expect(page.locator('.khadok-runner')).toHaveAttribute('data-stage', 'montage');

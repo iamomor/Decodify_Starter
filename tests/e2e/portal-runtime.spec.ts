@@ -78,7 +78,6 @@ test('portal auto-enters Chapter 2 once, preserves rewards, releases held input 
     checkpoint: { position: { x: 112, y: 432 } },
   });
   expect(initial.progress.pendingPortal).toBeUndefined();
-  await page.getByRole('button', { name: 'Next line', exact: true }).click();
   await page.getByRole('button', { name: 'Enter the lobby' }).click();
   await page.waitForTimeout(250);
   expect(
@@ -187,7 +186,6 @@ test('mobile reduced-motion portal uses the same automatic Bangla introduction a
       (window.__DECODIFY__!.scene.getScene('Khadok') as any).player.body.reset(5290, 432),
     );
     await expect(page.getByRole('dialog', { name: 'দারোয়ান মামার রাজত্ব' })).toBeVisible();
-    await page.getByRole('button', { name: 'পরের কথা', exact: true }).tap();
     await page.getByRole('button', { name: 'লবিতে ঢোকো' }).tap();
     await expect(page.getByRole('button', { name: 'ডানে যাও', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);

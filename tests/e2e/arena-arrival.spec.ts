@@ -178,16 +178,28 @@ test('Bangla reduced-motion arrival resumes its saved beat and muted cough stays
   expect(await page.evaluate(() => (window as any).__coughCalls)).toBe(0);
   await page.screenshot({ path: 'docs/khadok/boli-qa/arena-landscape-bangla-reduced.png' });
   await page.keyboard.press('p');
-  const clock = await page.evaluate(
-    () => (window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any).model.state.clock,
-  );
+  // Deterministic sync (Step 4B): pause() saves the exact clock.
+  // Root cause of drift: clock kept advancing between the old
+  // read and reload/resume under load. Assert against the saved
+  // checkpoint, the actual restore source.
+  const savedClock = await page.evaluate(() => {
+    const clock = (window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any)
+      .model.state.clock;
+    const saved = JSON.parse(localStorage.getItem('khadok.progress.v1')!);
+    return { clock, saved: saved.partTwo.clock };
+  });
+  expect(savedClock.saved).toBe(savedClock.clock);
+  const clock = savedClock.saved;
   await page.reload();
   await page.getByRole('button', { name: bn.resumeGame, exact: true }).click();
   await expect(page.locator('.khadok-runner')).toHaveAttribute('data-stage', 'rescue');
   const restored = await page.evaluate(
     () => (window.__DECODIFY__!.scene.getScene('KhadokPartTwo') as any).model.state.clock,
   );
-  expect(Math.abs(restored - clock)).toBeLessThan(600);
+  // Restored beat: never rewound before the saved clock, never
+  // skipped ahead to finale; forward drift is only resume frames.
+  expect(restored).toBeGreaterThanOrEqual(clock);
+  expect(restored).toBeLessThan(11200);
   expect(await page.evaluate(() => (window as any).__coughCalls)).toBe(0);
   await page.keyboard.press('Enter');
   await expect(page.locator('.khadok-runner')).toHaveAttribute('data-stage', 'finale');

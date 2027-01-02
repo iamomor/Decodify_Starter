@@ -21,7 +21,7 @@ test('arrival is one-way under held movement, jumping and reload; hopscotch open
  await page.keyboard.press('Escape');await page.keyboard.press('r');
  await page.getByRole('button',{name:'Enter the lobby',exact:true}).click();
  await right(page,318);await page.keyboard.press('e');await expect(page.getByRole('button',{name:'Square 1',exact:true})).toHaveAttribute('data-target','true');
- await page.getByRole('button',{name:'Square 1',exact:true}).click();await page.getByRole('button',{name:'Continue',exact:true}).click();
+ await page.getByRole('button',{name:'Square 1',exact:true}).click();
  await right(page,662);await page.keyboard.press('e');
  await expect(page.getByText('The sorting room is open.',{exact:false})).toBeVisible();
  await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Enter the lobby',exact:true}).click();
@@ -41,6 +41,6 @@ test('mobile chalk board has clear targets, touch-sized cells and safe portrait/
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
  }
  await page.getByRole('button',{name:'Square 4',exact:true}).tap();await page.getByRole('button',{name:'Square 1',exact:true}).tap();
- await page.getByRole('button',{name:'Continue',exact:true}).tap();await expect(page.locator('.khadok-panel')).toBeHidden();
+ await expect(page.locator('.khadok-panel')).toBeHidden();
  }finally{await context.close();}
 });

@@ -18,6 +18,7 @@ import { campaignMusic } from './CampaignMusic';
 import { settingsView } from './settingsView';
 import { chapterPreferences } from './preferences';
 import { language, t, th } from './localization';
+import { captionReadingMs } from './textSurface';
 import { hintMode } from './inputHints';
 import { chasePoint, chasePair } from './runnerCamera';
 import { RunnerCinema } from './RunnerCinema';
@@ -786,7 +787,7 @@ export class RunnerScene extends Phaser.Scene {
   }
   private say(text: string) {
     this.setText(this.caption, text);
-    this.captionMs = 6500;
+    this.captionMs = captionReadingMs(text, language);
   }
   private setText(node: HTMLElement, text: string) {
     if (node.textContent !== text) node.textContent = text;
@@ -842,7 +843,7 @@ export class RunnerScene extends Phaser.Scene {
             ? 'cinemaHunger'
             : s.clock < 10800
               ? 'cinemaTrouble'
-              : s.clock < 13600
+              : s.clock < 13200
                 ? 'cinemaTogether'
                 : 'cinemaPursuit',
         ),

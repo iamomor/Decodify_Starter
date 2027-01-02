@@ -13,7 +13,6 @@ async function openTrail(page: Page, lang = 'en'): Promise<void> {
   await page.waitForFunction(()=>{const s=window.__DECODIFY__!.scene.getScene('Khadok') as any;if(s.player.x<2650)return false;window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowRight'}));return true;});
   await page.keyboard.up('ArrowRight');await page.keyboard.press('e');
   await page.locator('.khadok-panel .khadok-actions button').first().click();
-  await page.locator('.khadok-panel .khadok-actions button').first().click();
   await expect(page.locator('.khadok-sound-trail')).toBeVisible();
 }
 
@@ -59,14 +58,12 @@ test('Saiful conversations pause and resume their line, then release walking and
   await expect(page.getByRole('heading',{name:'Paused',exact:true})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(greeting).toBeVisible();
-  await page.getByRole('button',{name:'Next line',exact:true}).click();
   await page.getByRole('button',{name:'Try Saiful’s sound trail',exact:true}).click();
   for(let i=0;i<13;i++)await rhythmTap(page);
   await expect(page.getByText('You’re a pro! The shutter’s open.',{exact:false})).toBeVisible();
   await page.keyboard.press('p');
   await expect(page.getByRole('heading',{name:'Paused',exact:true})).toBeVisible();
   await page.keyboard.press('p');
-  await page.getByRole('button',{name:'Next line',exact:true}).click();
   await page.getByRole('button',{name:'Return to street',exact:true}).click();
   await expect(page.locator('.khadok-panel')).toBeHidden();
   const before=await page.evaluate(()=>(window.__DECODIFY__!.scene.getScene('Khadok') as any).player.x);
@@ -94,7 +91,7 @@ test('partly solved legacy checkpoint can reopen and finish the replacement with
   await page.keyboard.down('ArrowRight');
   await page.waitForFunction(()=>{const s=window.__DECODIFY__!.scene.getScene('Khadok') as any;if(s.player.x<2650)return false;window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowRight'}));return true;});
   await page.keyboard.up('ArrowRight');await page.keyboard.press('e');
-  await page.getByRole('button',{name:'Next line'}).click();await page.getByRole('button',{name:'Try Saiful’s sound trail'}).click();
+  await page.getByRole('button',{name:'Try Saiful’s sound trail'}).click();
   await page.getByRole('button',{name:'Continue this trail'}).click();
   for(let i=0;i<7;i++)await rhythmTap(page);
   await expect(page.getByText('You’re a pro! The shutter’s open.')).toBeVisible();
@@ -120,7 +117,6 @@ test('mobile Bangla sound trail finishes through touch, scrolls safely and resto
     await button.tap();
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
-  await page.locator('.khadok-panel .khadok-actions button').first().tap();
   await page.locator('.khadok-panel .khadok-actions button').first().tap();
   await expect(page.locator('.khadok-panel')).toBeHidden();
   const before=await page.evaluate(()=>(window.__DECODIFY__!.scene.getScene('Khadok') as any).player.x);

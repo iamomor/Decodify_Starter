@@ -811,29 +811,23 @@ export class KhadokScene extends GameScene {
     this.openingTimer?.remove();
     this.openingTimer = undefined;
     if (index === 0) audio.play('street-open');
-    if (index === 0 && !settings.reducedFx)
-      this.openingTimer = this.time.delayedCall(4200, () => this.showIntro(1));
-    const lines = index === 0 ? [t('wide'), t('scent')] : [t('thought'), t('controls')];
+    // Step 4: one opening card (scene, scent, thought, controls).
+    const lines = [t('wide'), t('thought')];
     this.ui.showPanel(
-      index === 0 ? t('chapter') : t('follow'),
+      t('chapter'),
       lines,
       [
         {
-          label: index === 0 ? t('continue') : t('startChapter'),
+          label: t('startChapter'),
           kind: 'advance',
-          run: () => (index === 0 ? this.showIntro(1) : this.startPlay()),
+          run: () => this.startPlay(),
         },
         { label: t('skip'), kind: 'skip', run: () => this.startPlay() },
       ],
       {
-        shot: index,
-        feastPortrait: index === 1,
+        shot: 0,
+        feastPortrait: false,
         kind: 'dialogue',
-        // Skipping panel 0 must still record panel 1's story.
-        skipStory:
-          index === 0
-            ? [{ title: t('follow'), lines: [t('thought'), t('controls')] }]
-            : undefined,
       },
     );
   }
@@ -920,12 +914,20 @@ export class KhadokScene extends GameScene {
     if (!conversation) return;
     const lines = marketDialogue[conversation.name];
     const turn = lines[conversation.index];
-    const isLast = conversation.index + 1 === lines.length;
+    const isLast = true; // Step 4: exchange shown whole on one card
     const speaker =
       turn.speaker === 'saiful' ? t('saiful') + ' · ' + t('marketKeeper') : t('mimoThinking');
+    // Step 4: whole exchange on one card; speaker named per line.
+    const panelLines =
+      conversation.index === 0 && lines.length > 1
+        ? lines.map(
+            (entry) =>
+              (entry.speaker === 'saiful' ? t('saiful') : t('speakerMimo')) + ': ' + t(entry.line),
+          )
+        : [speaker, t(turn.line)];
     this.ui.showPanel(
       t('encounter'),
-      [speaker, t(turn.line)],
+      panelLines,
       [
         {
           label: t(
@@ -950,7 +952,8 @@ export class KhadokScene extends GameScene {
   private advanceMarketTalk(): void {
     const conversation = this.conversation;
     if (!conversation) return;
-    if (++conversation.index < marketDialogue[conversation.name].length) {
+    // Step 4: exchange shown whole; advance leaves the conversation.
+    if (false) {
       this.showMarketLine();
     } else {
       this.leaveMarketTalk();
@@ -1057,7 +1060,7 @@ export class KhadokScene extends GameScene {
     );
     this.ui.showPanel(
       t('trailTitle'),
-      [t('trailIntro'), th('trailControls')],
+      [th('trailControls')],
       [
         { label: t('returnStreet'), run: () => this.leaveSoundTrail() },
       ],

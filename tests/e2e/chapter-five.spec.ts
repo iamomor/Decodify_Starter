@@ -536,7 +536,7 @@ test('smoke rescue progresses from surprise to shielding and coughing rather tha
   await page.screenshot({ path: 'docs/khadok/boli-qa/smoke-reaction-final.png' });
 });
 
-test('normal rooftop arrival automatically starts the montage after the breathing beat', async ({
+test('normal rooftop arrival waits for informed choice, then starts montage (Step 4B)', async ({
   page,
 }) => {
   await seedKitchen(page, {
@@ -553,6 +553,11 @@ test('normal rooftop arrival automatically starts the montage after the breathin
     page.getByRole('heading', { name: 'Two cats. A second life.', exact: true }),
   ).toBeVisible();
   await page.keyboard.up('ArrowRight');
+  // No auto-depart: arrival + boundary readable until player chooses.
+  await expect(page.locator('.khadok-card')).toContainText('Rooftop. Catch your breath');
+  await page.waitForTimeout(5000);
+  await expect(page.locator('.khadok-card')).toContainText('follow the paw prints');
+  await page.getByRole('button', { name: 'Memories, then Part II →', exact: true }).click();
   await expect(page.locator('.khadok-runner')).toHaveAttribute('data-stage', 'montage', {
     timeout: 15000,
   });

@@ -13,9 +13,9 @@ test('summit automatically starts without optional flags, fish win unlocks power
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('khadok.progress.v1')!).slidePunch??false)).toBe(false);expect((await bossState(page)).modal).toBe(false);
  await playShaon(page);await expect(page.getByRole('heading',{name:'Shaon defeated!',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('khadok.progress.v1')!))).toMatchObject({slidePunch:true,bestFish:5,chapterThreeCleared:true,stairs:{boss:{hp:0,learned:true,defeated:true}}});
- await page.getByRole('button',{name:'Enter the lift \u00b7 Chapter 4',exact:true}).click();await expect(page.getByRole('heading',{name:'Lift of Confusion',exact:true})).toBeVisible();
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('khadok.progress.v1')!).lift.stage)).toBe(0);
- await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page.getByRole('heading',{name:'Lift of Confusion',exact:true})).toBeVisible();expect(errors).toEqual([]);
+ await page.getByRole('button',{name:'Enter the lift \u00b7 Chapter 4',exact:true}).click();await page.waitForFunction(()=>Boolean((window.__DECODIFY__?.scene.getScene('KhadokLift') as any)?.state?.quiz));
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('khadok.progress.v1')!).lift.stage)).toBe(2); // Step 4: ride begins on entry
+ await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.waitForFunction(()=>Boolean((window.__DECODIFY__?.scene.getScene('KhadokLift') as any)?.state?.quiz));expect(errors).toEqual([]);
 });
 test('three actual stone hits show retry and survive reload with movement restored',async({page})=>{
  await enter(page);await expect(page.getByRole('button',{name:'Retry the summit fight'})).toBeVisible({timeout:25000});await expect(page.locator('.khadok-lives svg[data-filled="true"]')).toHaveCount(0);

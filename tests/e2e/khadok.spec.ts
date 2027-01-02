@@ -115,8 +115,7 @@ test('keyboard playthrough clears chapter one offline and unlocks Echo Meow sepa
   await expect(
     encounter.getByText('Mimo! Want me to open the shutter?', { exact: false }),
   ).toBeVisible();
-  await encounter.getByRole('button', { name: 'Next line' }).click();
-  await expect(encounter.getByText(en.saifulExplains, { exact: true })).toBeVisible();
+  await expect(encounter.getByText(en.saifulExplains, { exact: false })).toBeVisible();
   await encounter.getByRole('button', { name: 'Try Saiful’s sound trail' }).click();
   const rhythm = page.getByRole('dialog', { name: 'Saiful’s Sound Trail' });
   await expect(rhythm).toBeVisible();
@@ -129,7 +128,6 @@ test('keyboard playthrough clears chapter one offline and unlocks Echo Meow sepa
   await expect(
     encounter.getByText('You’re a pro! The shutter’s open.', { exact: false }),
   ).toBeVisible();
-  await encounter.getByRole('button', { name: 'Next line' }).click();
   await encounter.getByRole('button', { name: 'Return to street' }).click();
   await expect(page.locator('.khadok-objective-chip')).toContainText('Reach the Scent Gate.');
 
@@ -189,7 +187,6 @@ test('keyboard playthrough clears chapter one offline and unlocks Echo Meow sepa
     story: { helpedLocalCat: true },
   });
   await expect(page.getByRole('dialog', { name: 'Darwan Mama’s Department' })).toBeVisible();
-  await page.getByRole('button', { name: 'Next line', exact: true }).click();
   await page.getByRole('button', { name: 'Enter the lobby' }).click();
   // Earned Echo Meow is shown contextually at the mounted bell in Chapter 2.
   await page.keyboard.down('ArrowRight');
@@ -237,7 +234,6 @@ test('Bangla sound trail survives pause and saves mastery without hints', async 
   await page.keyboard.down('ArrowRight');
   await stopAt(page, 2665);
   await page.keyboard.press('e');
-  await page.getByRole('button', { name: 'পরের কথা' }).click();
   await page.getByRole('button', { name: 'সাইফুলের শব্দের পথে খেলো' }).click();
   await page.keyboard.press('p');
   await expect(page.getByRole('dialog', { name: 'বিরতি' })).toBeVisible();
@@ -248,7 +244,7 @@ test('Bangla sound trail survives pause and saves mastery without hints', async 
   for (let i = 0; i < 12; i++) {
     await rhythmTap(page);
   }
-  await expect(page.getByRole('button', { name: 'পরের কথা' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'রাস্তায় ফিরে যাও' })).toBeVisible();
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('khadok.street-checkpoint.v1')!)),
   ).toMatchObject({ solvedRhythm: true, mastered: true });

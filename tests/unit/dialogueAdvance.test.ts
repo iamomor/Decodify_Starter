@@ -171,3 +171,14 @@ describe('recap language re-render', () => {
     setLanguage('en');
   });
 });
+
+describe('Step 4B recap caption dedupe', () => {
+  it('essential caption recorded once across pause/resume/reload replays', () => {
+    const log = new RecapLog();
+    log.recordCaption('Chapter 2', 'Mama: Two hops and you are through!');
+    log.recordCaption('Chapter 2', 'Mama: Two hops and you are through!');
+    log.recordCaption('Chapter 2', 'Other line');
+    expect(log.size).toBe(2);
+    expect(log.displayLines().join(' ')).toContain('Two hops');
+  });
+});

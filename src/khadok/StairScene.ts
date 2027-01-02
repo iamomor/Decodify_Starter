@@ -939,7 +939,6 @@ export class StairScene extends GameScene {
       [
         t(this.state.boss?.defeated ? 'bossWon' : 'stairsEnding'),
         ...(this.state.boss?.defeated ? [th('bossCompleteReward')] : []),
-        t('stairsUpcoming'),
       ],
       [
         ...(this.state.boss?.defeated

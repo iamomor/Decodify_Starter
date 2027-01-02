@@ -683,24 +683,14 @@ export class LobbyScene extends GameScene {
     this.npcs[0]?.setFrame(step >= 2 ? 2 : step);
     this.ui.setExitAction(() => this.closePanel());
     if (step >= 2) {
-      this.ui.showPanel(
-        t('keeper'),
-        [t('keeperPaperwork'), th('formApproved')],
-        [
-          {
-            label: t('continue'),
-            kind: 'advance',
-            run: () => {
-              this.closePanel();
-              this.objective();
-            },
-          },
-        ],
-        { portrait: portraits.keeper[2], kind: 'dialogue' },
-      );
+      // Step 4: approval is a caption, not a modal; the objective chip
+      // already carries the bell instruction (lobbyBell).
+      this.closePanel();
+      this.ui.sayEssential(t('keeperPaperwork'), t('chapterTwo'));
+      this.objective();
       return;
     }
-    this.ui.showPanel(t('keeper'), [t('hopscotchIntro')], [], {
+    this.ui.showPanel(t('keeper'), step === 0 ? [t('hopscotchIntro')] : [], [], {
       portrait: portraits.keeper[step === 0 ? 0 : 1],
       content: lobbyHopscotch(step, (answer) => {
         if (!this.puzzles.answerForm(answer)) {
@@ -727,29 +717,19 @@ export class LobbyScene extends GameScene {
     });
   }
 
-  private opening(index: number): void {
+  private opening(_index: number): void {
     this.ui.root.dataset.lobbyOpening = 'true';
-    this.beginModal(() => this.opening(index));
+    this.beginModal(() => this.opening(0));
     this.streetAudio.interaction('paper');
+    // Step 4: one card, both character lines (was two sequential panels).
     this.ui.showPanel(
       t('chapterTwo'),
-      [t(index === 0 ? 'lobbyOpeningOne' : 'lobbyOpeningTwo')],
+      [t('lobbyOpeningOne'), t('lobbyOpeningTwo')],
       [
-        {
-          label: t(index === 0 ? 'nextLine' : 'lobbyStart'),
-          kind: 'advance',
-          run: () => (index === 0 ? this.opening(1) : this.closePanel()),
-        },
+        { label: t('lobbyStart'), kind: 'advance', run: () => this.closePanel() },
         { label: t('skip'), kind: 'skip', run: () => this.closePanel() },
       ],
-      {
-        portrait: index === 0 ? keeperWelcome : iftiWelcome,
-        kind: 'dialogue',
-        skipStory:
-          index === 0
-            ? [{ title: t('chapterTwo'), lines: [t('lobbyOpeningTwo')] }]
-            : undefined,
-      },
+      { portrait: keeperWelcome, kind: 'dialogue' },
     );
   }
 
@@ -982,12 +962,25 @@ export class LobbyScene extends GameScene {
       this.ui.showPanel(
         t('ifti'),
         [
-          t('inspectionIntro'),
-          t(
-            getDifficulty() === 'hard' && !chapterPreferences().assisted && !this.inspectorHint
-              ? 'inspectionRecall'
-              : 'inspectionLegend',
-          ),
+          // Step 4: intro + legend once (round 1); later rounds ask only.
+          ...(round === 0
+            ? [
+                t('inspectionIntro'),
+                t(
+                  getDifficulty() === 'hard' && !chapterPreferences().assisted && !this.inspectorHint
+                    ? 'inspectionRecall'
+                    : 'inspectionLegend',
+                ),
+              ]
+            : getDifficulty() === 'hard'
+              ? [
+                  t(
+                    !chapterPreferences().assisted && !this.inspectorHint
+                      ? 'inspectionRecall'
+                      : 'inspectionLegend',
+                  ),
+                ]
+              : []),
           t('inspectionQuestion', { item: t(parcels[round].label), count: round + 1 }),
         ],
         ['stampDiamond', 'stampCircle', 'stampPaw']
@@ -1023,12 +1016,8 @@ export class LobbyScene extends GameScene {
       );
       return;
     }
-    this.ui.showPanel(
-      t('ifti'),
-      [t('inspectorLine')],
-      [{ label: t('stampAction'), kind: 'choice', run: () => this.complete() }],
-      { portrait: portraits.ifti[2], kind: 'task' },
-    );
+    // Step 4: inspector verdict rides the reward card (one panel, not two).
+    this.complete();
   }
 
   private complete(): void {
@@ -1048,7 +1037,7 @@ export class LobbyScene extends GameScene {
     this.beginModal(() => this.showReward());
     this.ui.showPanel(
       t('stamp'),
-      [t('pounceUnlocked'), t('pouncePayoff')],
+      [t('inspectorLine'), t('pounceUnlocked'), t('pouncePayoff')],
       [
         { label: t('practiceStart'), kind: 'choice', run: () => this.startPractice() },
         { label: t('practiceSkip'), kind: 'choice', run: () => this.finishPractice() },
@@ -1082,7 +1071,6 @@ export class LobbyScene extends GameScene {
     this.ui.showPanel(
       t('clear'),
       [
-        t('pounceUnlocked'),
         t(this.practiceHits === 7 ? 'practiceComplete' : 'practiceReturn'),
         t('chapterTwoEnding'),
         t('stairsReady'),

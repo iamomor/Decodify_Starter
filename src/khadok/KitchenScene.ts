@@ -447,17 +447,12 @@ export class KitchenScene extends GameScene {
       this.tukiX = 265;
       this.companion = new CompanionMotion(265);
       this.music.setBoss(false);
-      this.ui.say(t('roofArrival'));
+      this.ui.sayEssential(t('roofArrival'), t('chapterFive'));
       if (!settings.reducedFx) this.cameras.main.fadeIn(650, 18, 33, 29);
     }
     this.save();
     this.ui.updateLives(this.health.remaining);
-    if (next === 'roof') {
-      this.ending();
-      this.time.delayedCall(4200, () => {
-        if (this.modal && this.view === 'ending' && !this.transitionBusy) void this.departRoof();
-      });
-    }
+    if (next === 'roof') this.ending(); // Step 4B: no auto-depart timer.
   }
   private cinematic() {
     const c = this.state.clock;
@@ -965,6 +960,9 @@ export class KitchenScene extends GameScene {
     this.ui.clearMovement();
     this.save();
     this.ui.setExitAction(undefined);
+    // Arrival line presented in-panel (unlimited reading time);
+    // drop its queued caption so exploring does not replay it.
+    this.ui.dropQueuedCaption(t('roofArrival'));
     this.ui.showPanel(
       t('roofTitle'),
       [t('roofArrival'), t('roofBoundary')],

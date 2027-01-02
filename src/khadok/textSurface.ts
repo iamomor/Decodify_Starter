@@ -98,10 +98,37 @@ export function captionDecision(
   kind: CaptionKind,
   panelOpen: boolean,
   captionBusy: boolean,
+  essential = false,
+  showingEssential = false,
 ): CaptionDecision {
-  void captionBusy;
-  if (kind === 'ambient') return panelOpen ? 'drop' : 'show';
-  return panelOpen ? 'queue' : 'show';
+  if (kind === 'ambient') return panelOpen || (captionBusy && showingEssential) ? 'drop' : 'show';
+  if (panelOpen) return 'queue';
+  // Step 4B: essential narrative is never superseded and queues in
+  // order behind another essential line; it may replace ordinary
+  // feedback. Ordinary protected feedback keeps its immediacy and
+  // supersedes ordinary lines, but queues behind essential ones.
+  if (captionBusy && showingEssential) return 'queue';
+  return 'show';
+}
+
+/**
+ * Content-aware caption reading duration (Step 4B).
+ * English target <=200 wpm, Bangla <=170 tokens/min, with grapheme
+ * and sentence-pause terms so Bangla conjuncts/punctuation count
+ * beyond raw characters. Lead-in covers noticing the caption.
+ */
+export function captionReadingMs(text: string, locale: 'en' | 'bn'): number {
+  const clean = text.replace(/\{[^}]+\}/g, '0').trim();
+  const words = clean.split(/\s+/).filter(Boolean).length;
+  let graphemes = clean.length;
+  try {
+    graphemes = [...new Intl.Segmenter(locale, { granularity: 'grapheme' }).segment(clean)].length;
+  } catch { /* fallback length */ }
+  const sentences = (clean.match(/[.!?।…]/g) ?? []).length;
+  const perWord = locale === 'bn' ? 355 : 300;
+  const perGrapheme = locale === 'bn' ? 62 : 48;
+  const ms = 800 + Math.max(words * perWord, graphemes * perGrapheme) + sentences * 220;
+  return Math.round(Math.min(14000, Math.max(3000, ms)));
 }
 
 /** Back-compat helper: ambient captions only show outside dialogue. */
@@ -121,6 +148,8 @@ export interface QueuedCaption {
    * (Step 2). Story captions leave this unset and never change.
    */
   source?: { key: string; values?: Record<string, string | number> };
+  /** Essential narrative: full reading duration, never cut in on. */
+  essential?: boolean;
 }
 
 export const CAPTION_DISPLAY_MS = 6500;

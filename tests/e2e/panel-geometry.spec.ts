@@ -190,7 +190,7 @@ for (const viewport of [
     await page.goto('/?' + (process.env.DECODIFY_E2E_CANVAS === '1' ? 'renderer=canvas&' : '') + 'lang=en');
     await page.getByRole('button', { name: 'New Game', exact: true }).click();
     await page.getByRole('button', { name: 'Play Chapter 4', exact: true }).click();
-    await page.getByRole('button', { name: /Ride with Skeleton Tanisha/i }).first().click();
+    await expect(page.locator('.khadok-caption')).toContainText('No exam, promise');
     await page.waitForFunction(() =>
       Boolean(window.__DECODIFY__?.scene.getScene('KhadokLift')?.scene.isActive()),
     );

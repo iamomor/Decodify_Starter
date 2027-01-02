@@ -123,7 +123,7 @@ test('failed Chapter 4 art retries the earned lift without clearing earlier rewa
   await expect(page.getByRole('button', { name: 'Try again', exact: true })).toBeVisible();
   await page.unroute('**/ifti-homely-v2-*.webp');
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Ride with Skeleton Tanisha', exact: true })).toBeVisible();
+  await expect(page.locator('.khadok-caption')).toContainText('No exam, promise');
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('khadok.progress.v1')!).bestFish),
   ).toBe(7);

@@ -86,7 +86,8 @@ async function enter(page: Page, lang = 'en') {
   await page.goto(url.replace('lang=en', `lang=${lang}`));
   await page.getByRole('button', { name: copy.newGame, exact: true }).click();
   await page.getByRole('button', { name: copy.playChapterFour, exact: true }).click();
-  await page.getByRole('button', { name: copy.quizBoardTogether, exact: true }).click();
+  // Step 4: welcome caption, ride begins without a boarding panel.
+  await expect(page.locator('.khadok-caption')).toContainText(copy.quizLiftWelcome);
 }
 const saved = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('khadok.progress.v1')!));
@@ -227,9 +228,10 @@ test('lift quiz rides with Tanisha, retains deck/reload and correct work through
     lift: { quiz: { answered: 3, phase: 'done' }, waves: 3 },
   });
   await page.getByRole('button', { name: 'Ride again · new questions', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: 'Ride with Skeleton Tanisha', exact: true }),
-  ).toBeVisible();
+  await page.waitForFunction(() => {
+    const s = window.__DECODIFY__?.scene.getScene('KhadokLift') as any;
+    return s?.state?.quiz && s.state.quiz.answered === 0;
+  });
   expect((await saved(page)).lift.quiz.order).not.toEqual(q.order);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('khadok.lift-last-deck.v1')!)))
     .toEqual((await saved(page)).lift.quiz.order);

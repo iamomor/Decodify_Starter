@@ -143,6 +143,17 @@ export class RecapLog {
     this.entries.push(entry);
   }
 
+  /**
+   * Record an essential caption line once per session, however often
+   * pause/resume/reload/checkpoint restore replays it (Step 4B).
+   */
+  recordCaption(title: string | RecapText, line: string | RecapText): void {
+    const t = asRecapText(title), l = asRecapText(line);
+    const dup = this.entries.some(e => e.title.text === t.text &&
+      e.lines.some(x => x.text === l.text));
+    if (!dup) this.entries.push({ title: t, lines: [l], skipped: false });
+  }
+
   /** New campaign/start-over: previous run's dialogue must not leak. */
   clear(): void {
     this.entries = [];

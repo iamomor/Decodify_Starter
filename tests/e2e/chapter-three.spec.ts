@@ -144,7 +144,7 @@ test('legacy mobile completion preserves its ribbon without granting unearned Sl
       position: { x: 1740, y: 467 },
     });
     await expect(page.getByRole('heading', { name: 'Khadok Athlete ribbon earned' })).toBeVisible();
-    await expect(page.getByText('The lift is open after Shaon’s K.O.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Challenge Shaon at the summit' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Challenge Shaon at the summit' })).toBeVisible();
     expect(
       await page.evaluate(
