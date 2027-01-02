@@ -1,3 +1,4 @@
+import { evictTextures } from './textureEviction';
 import { sceneHandoff, reloadChapter } from './sceneHandoff';
 import Phaser from 'phaser';
 import { GameScene } from '@/scenes/GameScene';
@@ -337,6 +338,7 @@ export class LiftScene extends GameScene {
       this.eventButton?.remove();
       this.ui.destroy();
       this.music.destroy();
+      evictTextures(this, ['khadok.lift.']);
     });
     this.objective();
     this.save();

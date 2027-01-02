@@ -1,4 +1,4 @@
-import smokeArt from './art/lady-don-smoke.png';
+import smokeArt from './art/lady-don-smoke.webp';
 import { marketMaterials } from './marketMaterials';
 import Phaser from 'phaser';
 import market from './art/market-chapter-one-hd.webp';

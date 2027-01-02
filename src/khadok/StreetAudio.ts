@@ -1,6 +1,6 @@
-import arrivalCoughUrl from './audio/mimo-arrival-cough.wav';
+import arrivalCoughUrl from './audio/mimo-arrival-cough.mp3';
 import { t } from './localization';
-import fallUrl from './audio/mimo-fall.wav';
+import fallUrl from './audio/mimo-fall.mp3';
 let fallingVoice: HTMLAudioElement | undefined;
 let lastFallVoice = -10000;
 if (typeof document !== 'undefined') {
@@ -14,7 +14,7 @@ if (typeof document !== 'undefined') {
   });
 }
 
-import crowdUrl from './audio/boli-crowd.wav';
+import crowdUrl from './audio/boli-crowd.mp3';
 import { audio } from '@/systems/Audio';
 import { settings } from '@/systems/Settings';
 import { beatLength, marketBeatPitch, marketScore, midiPitch } from './marketScore';

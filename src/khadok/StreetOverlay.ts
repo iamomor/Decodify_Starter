@@ -88,6 +88,7 @@ export class StreetOverlay {
   private readonly captionQueue = new CaptionQueue();
   private captionElapsedMs = 0;
   private appliedSurfaceKey = '';
+  private appliedGuidanceKey = '';
   private readonly fish = document.createElement('span');
   private readonly lives = document.createElement('p');
   private readonly earnedFish = document.createElement('span');
@@ -638,9 +639,13 @@ export class StreetOverlay {
     const label = this.objectiveExpanded ? full : objectiveChipLabel(full);
     const text = full ? '◎ ' + label + this.guidanceText : '';
     if (this.objective.textContent !== text) this.objective.textContent = text;
-    this.objective.setAttribute('aria-expanded', String(this.objectiveExpanded));
-    this.objective.setAttribute('aria-label', full);
-    this.objective.dataset.expandable = String(objectiveNeedsExpand(full));
+    if (this.objective.getAttribute('aria-expanded') !== String(this.objectiveExpanded))
+      this.objective.setAttribute('aria-expanded', String(this.objectiveExpanded));
+    if (this.objective.getAttribute('aria-label') !== full)
+      this.objective.setAttribute('aria-label', full);
+    const expandable = String(objectiveNeedsExpand(full));
+    if (this.objective.dataset.expandable !== expandable)
+      this.objective.dataset.expandable = expandable;
     this.applyTextSurfaces();
   }
 
@@ -656,13 +661,19 @@ export class StreetOverlay {
     const next = g.arrow ? ` ${g.arrow} ${g.distanceM}${t('chipDistanceUnit')}` : '';
     const faded = g.faded && !this.objectiveExpanded;
     if (next !== this.guidanceText) { this.guidanceText = next; this.renderObjectiveChip(); }
-    this.objective.dataset.guidance = g.arrow ? 'on' : 'off';
-    this.objective.dataset.hint = g.hint;
-    this.objective.classList.toggle('khadok-chip-faded', faded);
-    this.objective.classList.toggle('khadok-chip-pulse', g.hint !== 'none');
+    // Guidance is reported every frame; only touch the DOM on real change
+    // so steady movement does not force style recalculation each frame.
+    const guidanceState = (g.arrow ? 'on' : 'off') + '|' + g.hint + '|' + faded + '|' + g.arrow;
+    if (guidanceState !== this.appliedGuidanceKey) {
+      this.appliedGuidanceKey = guidanceState;
+      this.objective.dataset.guidance = g.arrow ? 'on' : 'off';
+      this.objective.dataset.hint = g.hint;
+      this.objective.classList.toggle('khadok-chip-faded', faded);
+      this.objective.classList.toggle('khadok-chip-pulse', g.hint !== 'none');
+      this.ghostTrail.dataset.dir = g.arrow;
+    }
     const trail = g.hint === 'trail' && !this.objective.hidden;
     if (this.ghostTrail.hidden === trail) this.ghostTrail.hidden = !trail;
-    this.ghostTrail.dataset.dir = g.arrow;
   }
 
   /**
@@ -702,14 +713,19 @@ export class StreetOverlay {
 
   updateFish(count: number, total: number): void {
     this.localFish=true;
-    this.fish.textContent = t('fish', { count, total });
+    const label = t('fish', { count, total });
+    if (this.fish.textContent !== label) this.fish.textContent = label;
   }
 
   updateCollectibles(label: string): void {
     if (this.fish.textContent !== label) this.fish.textContent = label;
   }
 
+  private livesKey = '';
   updateLives(remaining: number, total = 3): void {
+    const key = remaining + '/' + total + '/' + language;
+    if (key === this.livesKey && !this.lives.hidden) return;
+    this.livesKey = key;
     this.lives.hidden = false;
     this.lives.setAttribute('aria-label', t('livesRemaining', { count: remaining, total }));
     const icons = Array.from({ length: total }, (_, index) => {

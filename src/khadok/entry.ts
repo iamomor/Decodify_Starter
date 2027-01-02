@@ -404,6 +404,27 @@ export function mountKhadokEntry(title: Phaser.Scene): void {
   });
   host.append(menu);
   show('home');
+  // Warm the likely next chapter chunk while the player reads the menu so
+  // Play starts without a network wait. Skipped on Data Saver / 2G, and
+  // failures are silent: launch() retries the import on tap as before.
+  const connection = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection;
+  if (!connection?.saveData && !/2g/.test(connection?.effectiveType ?? '')) {
+    const warm = () => {
+      const next = khadokProgress.kitchenUnlocked
+        ? import('./KitchenScene')
+        : khadokProgress.liftUnlocked
+          ? import('./LiftScene')
+          : khadokProgress.pounce
+            ? import('./StairScene')
+            : khadokProgress.echoMeow
+              ? import('./LobbyScene')
+              : import('./KhadokScene');
+      void next.catch(() => {});
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 3000 });
+    else setTimeout(warm, 1200);
+  }
   if (chapterTwoPreview) requestAnimationFrame(() => void launch(undefined, 2));
   const retry = new URL(location.href);
   const pending = retry.searchParams.get('khadok-retry');

@@ -28,9 +28,10 @@ import {
 } from './kitchenState';
 import kitchenArt from './art/kitchen-v1.webp';
 import roofArt from './art/rooftop-v1.webp';
-import motherArt from './art/lady-don-actions-v2.png';
-import smokeArt from './art/lady-don-smoke.png';
+import motherArt from './art/lady-don-actions-v2.webp';
+import smokeArt from './art/lady-don-smoke.webp';
 import tukiArt from './art/tuktuki-v2.webp';
+import { evictTextures } from './textureEviction';
 import { CompanionMotion, celebrationPose } from './companionMotion';
 import { KitchenBanter } from './kitchenBanter';
 import { enterPartTwo } from './partTwoEntry';
@@ -151,6 +152,7 @@ export class KitchenScene extends GameScene {
       input.releaseAll();
       this.ui.destroy();
       this.music.destroy();
+      evictTextures(this, ['khadok.kitchen.']);
     });
     if (this.failed) {
       this.ui.showPanel(

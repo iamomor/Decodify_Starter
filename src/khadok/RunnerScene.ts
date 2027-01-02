@@ -1,13 +1,13 @@
-import planeArt from './art/paper-plane-v2.png';
-import ladyV2 from './art/lady-don-actions-v2.png';
-import ladyGiftV2 from './art/lady-don-reference-v2.png';
+import planeArt from './art/paper-plane-v2.webp';
+import ladyV2 from './art/lady-don-actions-v2.webp';
+import ladyGiftV2 from './art/lady-don-reference-v2.webp';
 import { pauseFact } from './pauseFact';
-import coxWalk from './art/cox-pair-v3.png';
-import coxReact from './art/cox-reactions.png';
+import coxWalk from './art/cox-pair-v3.webp';
+import coxReact from './art/cox-reactions.webp';
 import { BeachWalk } from './BeachWalk';
 import { castPortraits } from './castAssets';
-import ring from './art/boli-night.png';
-import boxing from './art/boli-mimo.png';
+import ring from './art/boli-night.webp';
+import boxing from './art/boli-mimo.webp';
 import Phaser from 'phaser';
 import { SCENES } from '@/config/game';
 import { settings } from '@/systems/Settings';
@@ -36,15 +36,15 @@ import {
   type RunnerStage,
 } from './runnerState';
 import cats from './art/runner-cats-v3.webp';
-import ladyRun from './art/lady-don-run-v2.png';
+import ladyRun from './art/lady-don-run-v2.webp';
 import catActions from './art/runner-actions-v2.webp';
 import props from './art/runner-props-v1.webp';
 import { chapterOneCast } from './castAssets';
 import tukiSide from './art/tuktuki-v2.webp';
 import children from './art/runner-children-v1.webp';
 import tomtom from './art/runner-tanim-v1.webp';
-import helicopter from './art/kuni-cockpit.png';
-import harbour from './art/chittagong-port.jpg';
+import helicopter from './art/kuni-cockpit.webp';
+import harbour from './art/chittagong-port.webp';
 import { volley, pier } from './runnerFlight';
 import tanisha from './art/tanisha-lift-v2.webp';
 import d0 from './art/runner-roof-v3.webp';
@@ -57,6 +57,7 @@ import n2 from './art/runner-night-v3.webp';
 import n3 from './art/runner-night-3-v2.webp';
 import './runner.css';
 import { installBackGuard } from './stage';
+import { evictTextures } from './textureEviction';
 const plates = [d0, d1, d2, d3, n0, n1, n2, n3, harbour];
 type Action = 'left' | 'right' | 'jump' | 'duck' | 'echo' | 'pounce' | 'punch' | 'vanish' | 'kick';
 const shortLabels = {
@@ -315,6 +316,7 @@ export class RunnerScene extends Phaser.Scene {
     );
     this.events.once('shutdown', () => {
       removeBackGuard();
+      evictTextures(this, ['runner.', 'boli.', 'cox.', 'cinema.']);
       this.save();
       this.root.remove();
       this.music.destroy();

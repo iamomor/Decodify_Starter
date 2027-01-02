@@ -49,7 +49,22 @@ export class CampaignMusic {
       }
     }
   }
+  private lastSyncKey = '';
   sync(owner: object, theme: MusicTheme, level: number, paused: boolean, duck = false): void {
+    // Scenes call sync every frame; when nothing audible changed and the
+    // active track is already playing, skip the per-track DOM/gain work.
+    const syncKey = theme + '|' + level + '|' + paused + '|' + duck + '|' + document.hidden;
+    const active = this.tracks?.[theme]?.element;
+    if (
+      syncKey === this.lastSyncKey &&
+      this.owner === owner &&
+      active &&
+      (paused || level <= 0 || !active.paused) &&
+      this.seekTo[theme] === undefined &&
+      theme !== 'street'
+    )
+      return;
+    this.lastSyncKey = syncKey;
     this.owner = owner;
     if (this.pauseTimer) {
       clearTimeout(this.pauseTimer);
@@ -129,6 +144,7 @@ export class CampaignMusic {
   }
   release(owner: object): void {
     if (this.owner !== owner) return;
+    this.lastSyncKey = '';
     this.owner = undefined;
     if (this.tracks && this.context)
       for (const name of Object.keys(this.tracks) as MusicTheme[]) {

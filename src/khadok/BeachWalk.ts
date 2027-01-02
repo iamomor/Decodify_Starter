@@ -1,7 +1,7 @@
 import { chapterPreferences } from './preferences';
-import reactions from './art/cox-reactions.png';
-import pair from './art/cox-pair-v3.png';
-import beach from './art/cox-sunset.png';
+import reactions from './art/cox-reactions.webp';
+import pair from './art/cox-pair-v3.webp';
+import beach from './art/cox-sunset.webp';
 import { language, t } from './localization';
 
 // A small software renderer keeps the same rig on Canvas and WebGL devices.

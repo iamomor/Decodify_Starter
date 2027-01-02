@@ -1,3 +1,4 @@
+import { evictTextures } from './textureEviction';
 import { sceneHandoff, reloadChapter } from './sceneHandoff';
 import Phaser from 'phaser';
 import { GameScene } from '@/scenes/GameScene';
@@ -406,6 +407,7 @@ export class StairScene extends GameScene {
       input.releaseAll();
       this.ui.destroy();
       this.soundscape.destroy();
+      evictTextures(this, ['khadok.stairs.', 'khadok.shaon.']);
     });
   }
   private bind() {
