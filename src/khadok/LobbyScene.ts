@@ -452,6 +452,7 @@ export class LobbyScene extends GameScene {
         t(ambient === 'keeper' ? 'lobbyAmbient' : 'iftiAmbient'),
         ambient,
         portraits[ambient as 'keeper' | 'ifti'][0],
+        { x: ((ambient === 'keeper' ? 340 : 2050) - this.cameras.main.scrollX) / 960, y: 0.55 },
       );
   }
 

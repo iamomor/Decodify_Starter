@@ -387,7 +387,7 @@ export class KitchenScene extends GameScene {
                 ? 'together'
                 : 'escape',
         ),
-        'kitchen-banter',
+        'kitchen-banter', undefined, { x: 0.62, y: 0.42 },
       );
       this.banterMs = 12000 + Math.random() * 5000;
     }

@@ -32,6 +32,8 @@ import {
   objectiveChipLabel,
   objectiveNeedsExpand,
   textSurfaceVisibility,
+  bubblePlacement,
+  type BubbleAnchor,
   visibleTextSurfaceCount,
   type QueuedCaption,
   type TextSurfaceVisibility,
@@ -215,7 +217,8 @@ export class StreetOverlay {
     // queued line (never triggers gameplay input behind it).
     this.caption.addEventListener('pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
-      if (this.captionQueue.length > 0) this.startNextCaption();
+      if (this.currentCaption?.bubble) { this.currentCaption = undefined; this.captionTime = 0; this.startNextCaption(); }
+      else if (this.captionQueue.length > 0) this.startNextCaption();
     });
     this.fish.className = 'khadok-fish';
     this.tutorial.className = 'khadok-tutorial';
@@ -645,7 +648,8 @@ export class StreetOverlay {
           ['fight', 'door', 'cornered', 'rescue'].includes(
             this.root.dataset.kitchenPhase ?? '',
           )),
-      captionActive: this.currentCaption !== undefined,
+      captionActive: this.currentCaption !== undefined && !this.currentCaption.bubble,
+      bubbleActive: this.currentCaption?.bubble === true,
       promptActive: this.talkTarget !== undefined,
       tutorialActive: this.tutorialDesired,
       bossCueActive: this.bossCueDesired,
@@ -750,15 +754,17 @@ export class StreetOverlay {
   }
 
   /** Ambient bark: may drop rather than interrupt or go stale. */
-  sayAmbient(text: string, target: string, portrait?: string): void {
+  sayAmbient(text: string, target: string, portrait?: string, anchor?: BubbleAnchor): void {
     if (this.root.classList.contains('khadok-minimal') && !chapterPreferences().captions) return;
     const shown = this.requestCaption({
       text,
       portrait,
       kind: 'ambient',
+      bubble: true,
+      anchor,
       remainingMs: Math.min(CAPTION_DISPLAY_MS, captionReadingMs(text, language)),
     });
-    if (shown) this.ambientTarget = target;
+    if (shown) { this.ambientTarget = target; this.recapLog.recordCaption(recapTextFor(target), recapTextFor(text)); }
   }
 
   get canShowAmbient(): boolean {
@@ -775,7 +781,7 @@ export class StreetOverlay {
   setAmbientTarget(target?: string): void {
     if (this.ambientTarget && this.ambientTarget !== target) {
       this.ambientTarget = undefined;
-      if (this.currentCaption?.kind === 'ambient') {
+      if (this.currentCaption?.kind === 'ambient' && this.captionElapsedMs >= CAPTION_MIN_DISPLAY_MS) {
         this.currentCaption = undefined;
         this.captionTime = 0;
         this.captionElapsedMs = 0;
@@ -815,6 +821,15 @@ export class StreetOverlay {
       caption.portrait ? this.portrait(caption.portrait) : '',
       caption.text,
     );
+    const bubble = caption.bubble === true && caption.kind === 'ambient';
+    this.caption.classList.toggle('khadok-bubble', bubble);
+    this.caption.dataset.bubble = String(bubble);
+    if (bubble) {
+      const place = bubblePlacement(caption.anchor);
+      this.caption.style.setProperty('--bubble-x', `${place.x * 100}%`);
+      this.caption.style.setProperty('--bubble-y', `${place.y * 100}%`);
+      this.caption.dataset.tail = place.tail;
+    }
     this.applyTextSurfaces();
   }
 

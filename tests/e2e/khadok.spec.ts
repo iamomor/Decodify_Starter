@@ -89,7 +89,8 @@ test('keyboard playthrough clears chapter one offline and unlocks Echo Meow sepa
     talkToCat.boundingBox(),
     catLine.boundingBox(),
   ]);
-  expect(promptBounds!.y + promptBounds!.height).toBeLessThan(captionBounds!.y);
+  // Step 5: ambient line is an anchored bubble above the prompt; no overlap.
+  expect(captionBounds!.y + captionBounds!.height).toBeLessThan(promptBounds!.y);
   await page.keyboard.down('ArrowRight');
   await jumpAcross(page, 1018, 1147);
   await jumpAcross(page, 2010, 2140);

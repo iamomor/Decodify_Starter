@@ -6,6 +6,7 @@ import {
   objectiveChipLabel,
   objectiveNeedsExpand,
   textSurfaceVisibility,
+  bubblePlacement,
   visibleTextSurfaceCount,
   type TextSurfaceState,
 } from '@/khadok/textSurface';
@@ -197,5 +198,14 @@ describe('Step 4B caption sequencing + readability', () => {
     // segment 13200..17500 = 4300ms
     expect(line.split(/\s+/).length / (4300 / 60000)).toBeLessThanOrEqual(200);
     expect(captionReadingMs(line, 'en')).toBeLessThanOrEqual(4300);
+  });
+});
+
+describe('Step 5 bubble placement', () => {
+  it('clamps anchor clear of HUD/touch zones and picks tail side', () => {
+    expect(bubblePlacement({x:0,y:0})).toEqual({x:0.34,y:0.24,tail:'left'});
+    expect(bubblePlacement({x:1,y:1})).toEqual({x:0.66,y:0.58,tail:'right'});
+    expect(bubblePlacement()).toEqual({x:0.5,y:0.42,tail:'center'});
+    expect(bubblePlacement({x:0.5,y:0.55}).tail).toBe('center');
   });
 });

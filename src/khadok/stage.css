@@ -509,3 +509,30 @@ html .khadok-interface .khadok-panel:not([data-recap='true']) .khadok-card:not(:
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
 }
+
+/* Step 5 non-blocking speech bubble: ambient lines only, anchored
+   near speaker, content-sized, clear of touch clusters (bottom) and
+   HUD chip (top). Player movement is never blocked. */
+.khadok-caption.khadok-bubble{
+  position:fixed;z-index:6;left:var(--bubble-x,50%);top:var(--bubble-y,42%);
+  transform:translate(-50%,-100%);width:max-content;max-width:min(17rem,64vw);
+  max-height:32dvh;overflow:auto;margin:0;padding:.55rem .75rem;
+  background:#fff3d8;color:#23382f;border:1px solid #aa8d60;
+  border-radius:1rem 1rem 1rem .25rem;box-shadow:0 6px 18px #0005;
+  font-size:.95rem;line-height:1.5;text-align:start;pointer-events:auto;
+  animation:khadok-bubble-in .18s ease-out;
+}
+.khadok-caption.khadok-bubble::after{
+  content:"";position:fixed;bottom:-.45rem;left:50%;width:.8rem;height:.8rem;
+  background:#fff3d8;border-right:1px solid #aa8d60;border-bottom:1px solid #aa8d60;
+  transform:translateX(-50%) rotate(45deg);
+}
+.khadok-caption.khadok-bubble[data-tail="left"]::after{left:22%}
+.khadok-caption.khadok-bubble[data-tail="right"]::after{left:78%}
+.khadok-caption.khadok-bubble .khadok-portrait{width:2.4rem;height:2.4rem;border-radius:.6rem}
+@keyframes khadok-bubble-in{from{opacity:0;transform:translate(-50%,-92%)}to{opacity:1;transform:translate(-50%,-100%)}}
+@media (prefers-reduced-motion:reduce){.khadok-caption.khadok-bubble{animation:none}}
+.khadok-interface[data-reduced-motion="true"] .khadok-caption.khadok-bubble{animation:none}
+@media (max-height:500px) and (orientation:landscape){
+  .khadok-caption.khadok-bubble{max-width:min(17rem,46vw);font-size:.88rem;padding:.45rem .65rem}
+}

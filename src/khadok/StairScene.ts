@@ -548,7 +548,7 @@ export class StairScene extends GameScene {
       this.ui.canShowAmbient &&
       this.proximity.canSpeak(nearby, time)
     )
-      this.ui.sayAmbient(t('stairsAmbient'), nearby, shaonWelcome);
+      this.ui.sayAmbient(t('stairsAmbient'), nearby, shaonWelcome, { x: (1880 - this.cameras.main.scrollX) / 960, y: 0.5 });
     if (p.y > this.state.position.y + 240) {
       this.onFall();
       return;

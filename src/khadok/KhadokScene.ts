@@ -312,6 +312,7 @@ export class KhadokScene extends GameScene {
         ),
         talkTarget,
         talkTarget === 'cat' ? castPortraits.localCat : saifulExpressions[0],
+        this.speakerAnchor(talkTarget),
       );
     }
     if (this.tutorialVisible && this.player.x >= 405) {
@@ -842,6 +843,12 @@ export class KhadokScene extends GameScene {
     this.ui.say(t('fishThought'));
   }
 
+  private speakerAnchor(id: 'saiful' | 'cat'): { x: number; y: number } {
+    const tile = id === 'saiful' ? saifulTile : localCatTile;
+    const w = this.level.tileToWorld(tile.x, tile.y);
+    return { x: (w.x - this.cameras.main.scrollX) / 960, y: 0.55 };
+  }
+
   private nearbySpeaker(): 'saiful' | 'cat' | undefined {
     return this.proximity.update([
       {
@@ -886,11 +893,11 @@ export class KhadokScene extends GameScene {
     const speaker = this.nearbySpeaker();
     if (speaker === 'cat') {
       this.run.helpedLocalCat = true;
-      this.ui.sayAmbient(t('catLine'), 'cat', castPortraits.localCat);
+      this.ui.sayAmbient(t('catLine'), 'cat', castPortraits.localCat, this.speakerAnchor('cat'));
       audio.play('ui');
     } else if (speaker === 'saiful') {
       if (this.run.solvedRhythm)
-        this.ui.sayAmbient(t('saifulAmbient'), 'saiful', saifulExpressions[4]);
+        this.ui.sayAmbient(t('saifulAmbient'), 'saiful', saifulExpressions[4], this.speakerAnchor('saiful'));
       else this.startMarketTalk('greeting');
     } else if (this.resonator && this.near(this.resonator, 140)) {
       if (this.run.gateOpened) this.ui.sayKey('yardEntry');

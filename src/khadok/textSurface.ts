@@ -21,12 +21,26 @@
  */
 export type CaptionKind = 'protected' | 'ambient';
 
+/** Step 5 explicit line classification: ambient = non-blocking bubble
+ * while the player keeps moving; important = protected caption or
+ * modal panel (21 accepted panels frozen). */
+export type LineClass = 'ambient' | 'important';
+export interface BubbleAnchor { x: number; y: number }
+export function bubblePlacement(anchor?: BubbleAnchor): { x: number; y: number; tail: 'left'|'right'|'center' } {
+  const x = Math.min(0.66, Math.max(0.34, anchor?.x ?? 0.5));
+  const y = Math.min(0.58, Math.max(0.24, anchor?.y ?? 0.42));
+  return { x, y, tail: x < 0.38 ? 'left' : x > 0.62 ? 'right' : 'center' };
+}
+
 export interface TextSurfaceState {
   panelOpen: boolean;
   objectiveActive: boolean;
   /** Scene-driven suppression (quiz ride / kitchen fight phases). */
   objectiveSuppressed?: boolean;
   captionActive: boolean;
+  /** Step 5 ambient bubble: outranks chip so it is never hidden
+   * behind prompt+chip; still max 2 surfaces total. */
+  bubbleActive?: boolean;
   promptActive: boolean;
   tutorialActive: boolean;
   bossCueActive: boolean;
@@ -47,6 +61,7 @@ export const MAX_GAMEPLAY_TEXT_SURFACES = 2;
 const GAMEPLAY_PRIORITY = [
   'prompt',
   'bossCue',
+  'bubble',
   'caption',
   'objectiveChip',
   'tutorial',
@@ -68,14 +83,16 @@ export function textSurfaceVisibility(state: TextSurfaceState): TextSurfaceVisib
   const active: Record<(typeof GAMEPLAY_PRIORITY)[number], boolean> = {
     prompt: state.promptActive,
     bossCue: state.bossCueActive,
-    caption: state.captionActive,
+    caption: state.captionActive && !state.bubbleActive,
+    bubble: state.bubbleActive === true,
     tutorial: state.tutorialActive,
     objectiveChip: state.objectiveActive && !state.objectiveSuppressed,
   };
   let shown = 0;
   for (const surface of GAMEPLAY_PRIORITY) {
     if (!active[surface] || shown >= MAX_GAMEPLAY_TEXT_SURFACES) continue;
-    visibility[surface] = true;
+    if (surface === 'bubble') visibility.caption = true;
+    else visibility[surface] = true;
     shown += 1;
   }
   return visibility;
@@ -150,6 +167,9 @@ export interface QueuedCaption {
   source?: { key: string; values?: Record<string, string | number> };
   /** Essential narrative: full reading duration, never cut in on. */
   essential?: boolean;
+  /** Step 5: ambient line presented as anchored speech bubble. */
+  bubble?: boolean;
+  anchor?: BubbleAnchor;
 }
 
 export const CAPTION_DISPLAY_MS = 6500;
